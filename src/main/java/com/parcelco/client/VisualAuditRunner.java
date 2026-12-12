@@ -166,6 +166,19 @@ public final class VisualAuditRunner {
             }
             case 20 -> {
                 mc.options.hideGui = false;
+                if (net.neoforged.fml.ModList.get().isLoaded("jade")) {
+                    tp(mc, 1.35, groundY + 0.4, -7.0, 122.0f, 57.0f);
+                    waitTicks = 22;
+                    phase++;
+                } else {
+                    phase = 22;
+                }
+            }
+            case 21 -> {
+                grab(mc, auditDir, "18_jade_parcel_details.png");
+                phase++;
+            }
+            case 22 -> {
                 ParcelCoMod.LOGGER.info("Visual audit complete! Stopping client.");
                 mc.stop();
                 phase++;

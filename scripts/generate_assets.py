@@ -89,10 +89,6 @@ def generate_textures():
             shade = ((x * 11 ^ y * 7) % 17) - 8
             if (x + 3 * y) % 19 == 0:
                 shade += 12
-            if x == 0 or y == 15:
-                shade -= 14
-            elif y == 0:
-                shade += 9
             px[y * 16 + x] = (191 + shade, 142 + shade, 91 + shade, 255)
     write_png("assets/parcelco/textures/block/parcel_cardboard.png", 16, 16, px)
 
