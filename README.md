@@ -12,6 +12,15 @@ Parcel & Company is a Minecraft logistics mod for **Minecraft 1.21.1**, **NeoFor
 - Buy and sell goods through Parazon. Use the station, desktop terminal or handheld phone to browse the catalog.
 - Learn the workflow from the in-game **Parcel Handbook** in English or German. Craft it with one book and one sheet of paper, or pick it up from the creative tab.
 
+## City post
+
+- At a packing desk, choose **Pack for mail**. Weigh the package, repair any damage with packing tape at the repair bench, then apply a shipping manifest at the label machine. Put the labeled package in the stamp press.
+- Look at a counter and run `/parcel city <city>` to give it a city address. Assign more counters to the same city to share its mailbox. Existing counters start with their station ID as a city key.
+- Hold a manifest and use `/parcel address player <city> <player>` for personal mail or `/parcel address city <city>` to collect your shipment there yourself. With MCA Reborn, look at a resident of the village served by that city's counter and use `/parcel address villager <city>`.
+- Put loading floor tiles next to one counter. Aim at the part of a tile where you want the package and click a package with an empty hand to pick it up. A loading area can connect up to 24 tiles, and medium packages can turn to fit.
+- Choose **Dispatch** at the counter or dispatch from a parcel cart. When staging more than one destination, look at the counter and run `/parcel send <city>` to send just that city's packages. Station and cart shipments share one in-flight slot per sender.
+- Postage for personal cargo is five credits per accepted shipment plus one credit per capacity unit. At arrival, only the addressed player can collect personal mail from a matching counter. MCA mail waits at the city if the resident is unavailable. The original sender can retrieve it there.
+
 ## Install
 
 1. Set up a Minecraft 1.21.1 instance with NeoForge and Java 21.

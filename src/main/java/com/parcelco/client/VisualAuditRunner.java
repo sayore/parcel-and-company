@@ -179,6 +179,17 @@ public final class VisualAuditRunner {
                 phase++;
             }
             case 22 -> {
+                mc.options.hideGui = true;
+                tp(mc, 7.6, groundY + 0.1, -8.97, -91.5f, 20.0f);
+                waitTicks = 22;
+                phase++;
+            }
+            case 23 -> {
+                grab(mc, auditDir, "19_postal_workstations.png");
+                phase++;
+            }
+            case 24 -> {
+                mc.options.hideGui = false;
                 ParcelCoMod.LOGGER.info("Visual audit complete! Stopping client.");
                 mc.stop();
                 phase++;

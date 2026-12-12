@@ -1,12 +1,13 @@
 package com.parcelco.item;
 
 import com.parcelco.block.ParcelPileBlock;
-import com.parcelco.blockentity.ParcelLabelDeskBlockEntity;
 import com.parcelco.blockentity.ParcelPalletBlockEntity;
 import com.parcelco.blockentity.ParcelPileBlockEntity;
 import com.parcelco.blockentity.ParcelScaleBlockEntity;
 import com.parcelco.blockentity.ParcelStampPressBlockEntity;
+import com.parcelco.blockentity.ParcelWorkstationBlockEntity;
 import com.parcelco.logistics.ParcelData;
+import com.parcelco.logistics.LoadingSlots;
 import com.parcelco.logistics.ParcelStage;
 import com.parcelco.registry.ModBlocks;
 import com.parcelco.registry.ModDataComponents;
@@ -101,8 +102,12 @@ public class ParcelItem extends Item {
         }
 
         BlockEntity target = level.getBlockEntity(pos);
+        if (target instanceof ParcelWorkstationBlockEntity station) {
+            return acceptParcel(context, () -> station.insert(stack), SoundEvents.WOOD_PLACE, 1.05f);
+        }
         if (target instanceof ParcelPileBlockEntity pile) {
-            return acceptParcel(context, () -> pile.tryAddParcel(stack), SoundEvents.WOOD_PLACE, 1.1f);
+            return acceptParcel(context, () -> pile.tryAddParcel(stack, context.getClickLocation().x - pos.getX(),
+                    context.getClickLocation().z - pos.getZ()), SoundEvents.WOOD_PLACE, 1.1f);
         }
         if (target instanceof ParcelPalletBlockEntity pallet) {
             return acceptParcel(context, () -> pallet.tryAddParcel(stack), SoundEvents.WOOD_PLACE, 1.05f);
@@ -112,12 +117,6 @@ public class ParcelItem extends Item {
         }
         if (target instanceof ParcelStampPressBlockEntity press) {
             return acceptParcel(context, () -> press.tryPlaceParcel(stack), SoundEvents.WOOD_PLACE, 0.95f);
-        }
-        if (target instanceof ParcelLabelDeskBlockEntity desk) {
-            if (player != null && player.isShiftKeyDown()) {
-                return InteractionResult.PASS;
-            }
-            return acceptParcel(context, () -> desk.tryInsertWorkParcel(stack), SoundEvents.BOOK_PAGE_TURN, 1.1f);
         }
         return InteractionResult.PASS;
     }
@@ -147,12 +146,29 @@ public class ParcelItem extends Item {
         Player player = placement.getPlayer();
         ItemStack stack = placement.getItemInHand();
         BlockState pileState = ModBlocks.PARCEL_PILE.get().defaultBlockState();
+        var size = getData(stack).size();
+        double hitX = context.getClickLocation().x - pos.getX();
+        double hitZ = context.getClickLocation().z - pos.getZ();
+        boolean onLoadingFloor = level.getBlockState(pos.below()).is(ModBlocks.DISPATCH_FLOOR.get());
+        // Looking through an empty part of a pile hits the loading tile below it.
+        if (onLoadingFloor && context.getClickedPos().equals(pos.below())
+                && level.getBlockEntity(pos) instanceof ParcelPileBlockEntity pile) {
+            if (player != null && !player.mayUseItemAt(pos, placement.getClickedFace(), stack)) {
+                return InteractionResult.FAIL;
+            }
+            return acceptParcel(placement, () -> pile.tryAddParcel(stack, hitX, hitZ), SoundEvents.WOOD_PLACE, 1.05f);
+        }
+        var parcelShape = onLoadingFloor
+                ? LoadingSlots.find(size, 0, hitX, hitZ)
+                        .map(slot -> ParcelPileBlock.parcelShape(size, slot.x(), slot.z(), slot.turned()))
+                        .orElseThrow()
+                : ParcelPileBlock.singleParcelShape(size);
 
         if (!placement.canPlace() || !level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos)
                 || !level.getFluidState(pos).isEmpty()
                 || !pileState.canSurvive(level, pos)
                 || (player != null && !player.mayUseItemAt(pos, placement.getClickedFace(), stack))
-                || !level.isUnobstructed(null, ParcelPileBlock.singleParcelShape(getData(stack).size())
+                || !level.isUnobstructed(null, parcelShape
                         .move(pos.getX(), pos.getY(), pos.getZ()))) {
             return InteractionResult.FAIL;
         }
@@ -161,7 +177,7 @@ public class ParcelItem extends Item {
             if (!level.setBlock(pos, pileState, 3)) {
                 return InteractionResult.FAIL;
             }
-            if (!(level.getBlockEntity(pos) instanceof ParcelPileBlockEntity pile) || !pile.tryAddParcel(stack)) {
+            if (!(level.getBlockEntity(pos) instanceof ParcelPileBlockEntity pile) || !pile.tryAddParcel(stack, hitX, hitZ)) {
                 level.setBlock(pos, previous, 3);
                 return InteractionResult.FAIL;
             }
@@ -188,11 +204,14 @@ public class ParcelItem extends Item {
         tooltip.add(Component.translatable("parcelco.tooltip.zone", Component.translatable(data.zone().translationKey()), data.zone().code())
                 .withStyle(ChatFormatting.AQUA));
 
-        if (!data.recipient().isEmpty()) {
-            tooltip.add(Component.translatable("parcelco.tooltip.recipient", data.recipient()).withStyle(ChatFormatting.WHITE));
+        var address = data.postalAddress();
+        String recipient = address.map(com.parcelco.logistics.PostalAddress::name).orElse(data.recipient());
+        if (!recipient.isEmpty()) {
+            tooltip.add(Component.translatable("parcelco.tooltip.recipient", recipient).withStyle(ChatFormatting.WHITE));
         }
         if (!data.destinationStationId().isEmpty()) {
-            tooltip.add(Component.translatable("parcelco.tooltip.dest_station", data.destinationStationId()).withStyle(ChatFormatting.LIGHT_PURPLE));
+            String destination = address.map(com.parcelco.logistics.PostalAddress::city).orElse(data.destinationStationId());
+            tooltip.add(Component.translatable("parcelco.tooltip.dest_station", destination).withStyle(ChatFormatting.LIGHT_PURPLE));
         }
 
         if (ParcelFlagIcons.hasFlags(data)) {

@@ -1,5 +1,7 @@
 package com.parcelco.client.screen;
 
+import com.parcelco.item.ParcelItem;
+import com.parcelco.logistics.PostalAddress;
 import com.parcelco.entity.ParcelCartEntity;
 import com.parcelco.logistics.ParcelSlotLayout;
 import com.parcelco.menu.ParcelCartMenu;
@@ -69,11 +71,18 @@ public class ParcelCartScreen extends AbstractContainerScreen<ParcelCartMenu> {
 
         g.drawString(font, Component.translatable("parcelco.ui.cart_capacity", used, ParcelSlotLayout.CART_CAPACITY, count), x + 14, y + 28, 0xFFF2E6D8);
         g.drawString(font, Component.translatable("parcelco.ui.cart_weight", kg), x + 14, y + 40, 0xFFB8A38E);
-        g.drawString(font, Component.translatable("parcelco.ui.cart_payout", ClientSyncCache.cartPayoutPreview), x + 14, y + 52, 0xFF8BE28B);
+        g.drawString(font, Component.translatable("parcelco.post.transit_time", ClientSyncCache.cartTransitSeconds),
+                x + 14, y + 52, 0xFFB8A38E);
 
         String dest = (targetStationIndex >= 0 && targetStationIndex < ClientSyncCache.stations.size())
                 ? ClientSyncCache.stations.get(targetStationIndex).name()
                 : Component.translatable("parcelco.ui.courier_hub").getString();
+        if (cart != null) {
+            var cities = cart.getParcels().stream().map(ParcelItem::getData)
+                    .flatMap(parcel -> parcel.postalAddress().stream()).map(PostalAddress::city).distinct().toList();
+            if (cities.size() == 1) dest = cities.getFirst();
+            if (cities.size() > 1) dest = Component.translatable("parcelco.post.mixed_destinations").getString();
+        }
         g.drawString(font, font.plainSubstrByWidth(Component.translatable("parcelco.ui.destination", dest).getString(), imageWidth - 28), x + 14, y + 66, 0xFF8CC8FF);
 
         Component mode = Component.translatable(ClientSyncCache.cartFollowing ? "parcelco.ui.cart_pull_on" : "parcelco.ui.cart_pull_off")

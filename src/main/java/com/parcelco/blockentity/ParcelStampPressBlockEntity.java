@@ -120,7 +120,7 @@ public class ParcelStampPressBlockEntity extends BlockEntity {
         ItemStack cur = getParcel();
         if (cur.isEmpty()) return false;
         ParcelData data = ParcelItem.getData(cur);
-        if (data.stage() != ParcelStage.LABELED && data.stage() != ParcelStage.WEIGHED) {
+        if (data.stage() != ParcelStage.LABELED) {
             return false;
         }
         ParcelItem.setData(cur, data.withStage(ParcelStage.STAMPED));

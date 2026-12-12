@@ -316,6 +316,134 @@ def generate_workshop_icons():
         write_png(f"assets/parcelco/textures/item/{name}.png", 16, 16, pixels)
 
 
+def workshop_element(start, end, texture, *, angle=0, axis="z", origin=None):
+    element = {"from": start, "to": end,
+               "faces": {face: {"texture": f"#{texture}"}
+                         for face in ("up", "down", "north", "south", "west", "east")}}
+    if angle:
+        element["rotation"] = {"origin": origin, "axis": axis, "angle": angle}
+    return element
+
+
+def workstation_model(surface, profile):
+    textures = {
+        "surface": f"parcelco:block/{surface}", "particle": "parcelco:block/shelter_timber",
+        "wood": "parcelco:block/shelter_timber", "iron": "parcelco:block/parcel_brushed_iron",
+        "enamel": "parcelco:block/machine_enamel", "brass": "parcelco:block/machine_brass",
+        "paper": "minecraft:block/white_wool",
+    }
+    top = 14 if profile == "packing" else 8
+    frame = top - 2
+    parts = [
+        workshop_element([0, frame, 0], [16, top, 16], "surface"),
+        workshop_element([1, frame - 1, 1], [15, frame, 15], "wood"),
+    ]
+    leg_x = (5, 9) if profile == "packing" else (4, 10)
+    for x, angle in zip(leg_x, (-22.5, 22.5)):
+        for z in (2, 11):
+            parts.append(workshop_element([x, 0.5, z], [x + 2, frame, z + 3], "wood",
+                                          angle=angle, origin=[x + 1, frame, z + 1.5]))
+    if profile == "repair":
+        parts += [
+            workshop_element([0.3, 5, 5], [2.4, 7.5, 10.5], "iron",
+                             angle=22.5, axis="x", origin=[1.35, 6, 8]),
+            workshop_element([13, 4.2, 7], [15.6, 7, 12.5], "brass",
+                             angle=-22.5, axis="x", origin=[14, 5.5, 10]),
+            workshop_element([2, 3.2, 0.8], [14, 5.5, 3], "wood"),
+            workshop_element([0.1, 8, 6], [1.1, 9.5, 12], "iron"),
+            workshop_element([0.1, 9.2, 7], [1.1, 11.6, 11], "brass",
+                             angle=45, axis="x", origin=[0.6, 10.4, 9]),
+            workshop_element([0, 9.9, 8.5], [0.18, 11, 9.5], "wood"),
+            workshop_element([0.1, 8.4, 10.5], [0.65, 10.2, 13], "paper",
+                             angle=-22.5, axis="x", origin=[0.4, 9.3, 11.75]),
+        ]
+    elif profile == "label":
+        parts += [
+            workshop_element([2, 3, 1.2], [14, 6, 4.8], "enamel"),
+            workshop_element([3, 5, 2.4], [13, 7.25, 5.5], "iron",
+                             angle=22.5, axis="x", origin=[8, 6, 4]),
+            workshop_element([5, 4.4, 4.7], [11, 5.3, 5.8], "brass"),
+            workshop_element([12.5, 4.5, 0.4], [13.7, 5.5, 1.3], "brass"),
+            workshop_element([14.9, 8, 2], [16, 10, 13], "enamel"),
+            workshop_element([14.85, 9, 3], [16, 12.6, 7], "iron",
+                             angle=22.5, axis="x", origin=[15.4, 10, 5]),
+            workshop_element([14.85, 10, 5.5], [15.9, 12.5, 10], "paper",
+                             angle=22.5, axis="x", origin=[15.4, 11, 7.5]),
+            workshop_element([14.85, 8.9, 10], [16, 9.8, 14], "brass"),
+        ]
+    else:
+        parts += [
+            workshop_element([1.5, 7, 1.5], [14.5, 11, 14.5], "wood"),
+            workshop_element([4, 8.5, 0.6], [12, 10, 1.8], "iron",
+                             angle=-22.5, axis="x", origin=[8, 9.25, 1.25]),
+            workshop_element([2, 10, 12.5], [14, 12, 15], "wood",
+                             angle=22.5, axis="x", origin=[8, 10.5, 14]),
+        ]
+    return {"parent": "minecraft:block/block", "textures": textures, "elements": parts}
+
+
+def generate_postal_assets():
+    base = "assets/parcelco"
+    for name, tint, accent, height in (
+        ("repair_station", (155, 110, 67), (228, 176, 63), 8),
+        ("label_machine", (86, 116, 113), (225, 214, 178), 8),
+        ("dispatch_floor", (157, 125, 84), (227, 181, 81), 16),
+    ):
+        px = []
+        for y in range(16):
+            for x in range(16):
+                offset = ((x * 11 ^ y * 7) % 13) - 6 - (15 if y % 4 == 3 else 0)
+                px.append(tuple(channel + offset for channel in tint) + (255,))
+        for x in (1, 13):
+            for y in (1, 13):
+                fill_rect(px, 16, x, y, x + 2, y + 2, accent + (255,))
+        if name != "dispatch_floor":
+            fill_rect(px, 16, 5, 1, 11, 3, accent + (255,))
+        write_png(f"{base}/textures/block/{name}.png", 16, 16, px)
+        write_json(f"{base}/blockstates/{name}.json", {"variants": {"": {"model": f"parcelco:block/{name}"}}})
+        model = workstation_model(name, "repair" if name == "repair_station" else "label")
+        if name == "dispatch_floor":
+            model["elements"] = [workshop_element([0, 0, 0], [16, height, 16], "surface")]
+        write_json(f"{base}/models/block/{name}.json", model)
+        write_json(f"{base}/models/item/{name}.json", {"parent": f"parcelco:block/{name}"})
+        write_json(f"data/parcelco/loot_table/blocks/{name}.json", {
+            "type": "minecraft:block", "pools": [{"rolls": 1,
+                "entries": [{"type": "minecraft:item", "name": f"parcelco:{name}"}],
+                "conditions": [{"condition": "minecraft:survives_explosion"}]}],
+        })
+
+    tape = make_grid(16, 16, (0, 0, 0, 0))
+    for y in range(2, 14):
+        for x in range(2, 14):
+            radius = (x - 7.5)**2 + (y - 7.5)**2
+            if 5 < radius <= 35:
+                offset = ((x + y * 3) % 9) - 4
+                tape[y * 16 + x] = (213 + offset, 155 + offset, 51 + offset, 255)
+            elif radius <= 5:
+                tape[y * 16 + x] = (119, 82, 45, 255)
+    fill_rect(tape, 16, 11, 10, 15, 13, (233, 178, 77, 255))
+    write_png(f"{base}/textures/item/packing_tape.png", 16, 16, tape)
+    write_json(f"{base}/models/item/packing_tape.json", {
+        "parent": "minecraft:item/generated", "textures": {"layer0": "parcelco:item/packing_tape"},
+    })
+
+    recipes = {
+        "repair_station": ([" T ", "PIP", "PPP"], {"T": "packing_tape", "I": "minecraft:iron_ingot"}, 1),
+        "label_machine": ([" P ", "IRI", "WWW"], {"P": "minecraft:paper", "I": "minecraft:iron_ingot", "R": "minecraft:redstone"}, 1),
+        "dispatch_floor": (["PCP"], {"C": "minecraft:yellow_dye"}, 2),
+        "packing_tape": (["PS"], {"P": "minecraft:paper", "S": "minecraft:slime_ball"}, 4),
+    }
+    for name, (pattern, ingredients, count) in recipes.items():
+        key = {symbol: {"item": item if ":" in item else f"parcelco:{item}"}
+               for symbol, item in ingredients.items()}
+        for symbol in set("".join(pattern)) - set(key) - {" "}:
+            key[symbol] = {"tag": "minecraft:planks"}
+        write_json(f"data/parcelco/recipe/{name}.json", {
+            "type": "minecraft:crafting_shaped", "pattern": pattern, "key": key,
+            "result": {"id": f"parcelco:{name}", "count": count},
+        })
+
+
 def generate_models_and_blockstates():
     # Simple blockstates & models
     blocks = {
@@ -362,6 +490,9 @@ def generate_models_and_blockstates():
                 }
             }]
         })
+
+        if name == "parcel_label_desk":
+            write_json(f"assets/parcelco/models/block/{name}.json", workstation_model(name, "packing"))
 
         if name == "parcel_pallet":
             write_json(f"assets/parcelco/models/item/{name}.json", {"parent": f"parcelco:block/{name}"})
@@ -780,6 +911,7 @@ def generate_lang():
 if __name__ == "__main__":
     generate_textures()
     generate_models_and_blockstates()
+    generate_postal_assets()
     generate_recipes_and_loot()
     generate_catalogs()
     generate_lang()

@@ -9,6 +9,8 @@ import com.parcelco.block.ParcelScaleBlock;
 import com.parcelco.block.ParcelShelterBlock;
 import com.parcelco.block.ParcelStampPressBlock;
 import com.parcelco.block.PostOfficeDeskBlock;
+import com.parcelco.block.ParcelWorkstationBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -77,6 +79,17 @@ public final class ModBlocks {
                     .sound(SoundType.METAL)
                     .noOcclusion()
                     .lightLevel(state -> 4)));
+
+    public static final DeferredBlock<ParcelWorkstationBlock> REPAIR_STATION = BLOCKS.register("repair_station",
+            () -> new ParcelWorkstationBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(2).sound(SoundType.WOOD).noOcclusion(), ParcelWorkstationBlock.Process.REPAIR));
+
+    public static final DeferredBlock<ParcelWorkstationBlock> LABEL_MACHINE = BLOCKS.register("label_machine",
+            () -> new ParcelWorkstationBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                    .strength(2).sound(SoundType.METAL).noOcclusion(), ParcelWorkstationBlock.Process.LABEL));
+
+    public static final DeferredBlock<Block> DISPATCH_FLOOR = BLOCKS.register("dispatch_floor",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2).sound(SoundType.WOOD)));
 
     private ModBlocks() {
     }

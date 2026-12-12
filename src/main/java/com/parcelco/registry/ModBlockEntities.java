@@ -8,6 +8,7 @@ import com.parcelco.blockentity.ParcelPileBlockEntity;
 import com.parcelco.blockentity.ParcelScaleBlockEntity;
 import com.parcelco.blockentity.ParcelStampPressBlockEntity;
 import com.parcelco.blockentity.ParcelStationBlockEntity;
+import com.parcelco.blockentity.ParcelWorkstationBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -58,6 +59,11 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("parcel_pc", () -> BlockEntityType.Builder.of(
                     ParcelPcBlockEntity::new,
                     ModBlocks.PARCEL_PC.get()
+            ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ParcelWorkstationBlockEntity>> PARCEL_WORKSTATION =
+            BLOCK_ENTITIES.register("parcel_workstation", () -> BlockEntityType.Builder.of(
+                    ParcelWorkstationBlockEntity::new, ModBlocks.REPAIR_STATION.get(), ModBlocks.LABEL_MACHINE.get()
             ).build(null));
 
     private ModBlockEntities() {

@@ -38,7 +38,7 @@ public final class ClientSyncCache {
 
     public static int cartEntityId = -1;
     public static boolean cartFollowing = false;
-    public static int cartPayoutPreview = 0;
+    public static int cartTransitSeconds = 0;
 
     private ClientSyncCache() {
     }

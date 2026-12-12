@@ -7,12 +7,14 @@ import com.parcelco.block.ParcelPileBlock;
 import com.parcelco.block.ParcelScaleBlock;
 import com.parcelco.block.ParcelShelterBlock;
 import com.parcelco.block.ParcelStampPressBlock;
+import com.parcelco.block.ParcelWorkstationBlock;
 import com.parcelco.blockentity.ParcelLabelDeskBlockEntity;
 import com.parcelco.blockentity.ParcelPalletBlockEntity;
 import com.parcelco.blockentity.ParcelPileBlockEntity;
 import com.parcelco.blockentity.ParcelScaleBlockEntity;
 import com.parcelco.blockentity.ParcelStampPressBlockEntity;
 import com.parcelco.blockentity.ParcelStationBlockEntity;
+import com.parcelco.blockentity.ParcelWorkstationBlockEntity;
 import com.parcelco.entity.ParcelCartEntity;
 import com.parcelco.item.ParcelFlagIcons;
 import com.parcelco.item.ParcelItem;
@@ -45,6 +47,7 @@ public final class ParcelJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(BlockDetails.INSTANCE, ParcelStampPressBlock.class);
         registration.registerBlockComponent(BlockDetails.INSTANCE, ParcelLabelDeskBlock.class);
         registration.registerBlockComponent(BlockDetails.INSTANCE, ParcelShelterBlock.class);
+        registration.registerBlockComponent(BlockDetails.INSTANCE, ParcelWorkstationBlock.class);
         registration.registerEntityComponent(CartDetails.INSTANCE, ParcelCartEntity.class);
     }
 
@@ -70,6 +73,7 @@ public final class ParcelJadePlugin implements IWailaPlugin {
                 }
                 case ParcelScaleBlockEntity scale -> addParcel(tooltip, scale.getParcel());
                 case ParcelStampPressBlockEntity press -> addParcel(tooltip, press.getParcel());
+                case ParcelWorkstationBlockEntity station -> addParcel(tooltip, station.parcel());
                 case ParcelLabelDeskBlockEntity desk -> addParcel(tooltip, desk.getWorkSlot().getStackInSlot(0));
                 case ParcelStationBlockEntity station -> tooltip.add(station.getDisplayName());
                 case null, default -> { }

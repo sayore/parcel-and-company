@@ -3,7 +3,6 @@ package com.parcelco.client.screen;
 import com.parcelco.item.ParcelItem;
 import com.parcelco.logistics.ParcelData;
 import com.parcelco.menu.ParcelLabelDeskMenu;
-import com.parcelco.network.ClientSyncCache;
 import com.parcelco.network.ModNetworking;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -15,8 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public class ParcelLabelDeskScreen extends AbstractContainerScreen<ParcelLabelDeskMenu> {
-    private int targetStationIndex = -1; // -1 = Market Sale
-
     public ParcelLabelDeskScreen(ParcelLabelDeskMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         this.imageWidth = 220;
@@ -31,24 +28,13 @@ public class ParcelLabelDeskScreen extends AbstractContainerScreen<ParcelLabelDe
         int x = leftPos;
         int y = topPos;
 
-        addRenderableWidget(Button.builder(Component.translatable("parcelco.btn.apply_label"), b ->
-                PacketDistributor.sendToServer(new ModNetworking.C2SLabelDeskActionPayload(menu.getPos(), "APPLY_LABEL", "")))
-                .bounds(x + 128, y + 20, 82, 18).build());
+        addRenderableWidget(Button.builder(Component.translatable("parcelco.post.pack_mail"), b ->
+                PacketDistributor.sendToServer(new ModNetworking.C2SLabelDeskActionPayload(menu.getPos(), "PACK_MAIL", "")))
+                .bounds(x + 120, y + 41, 90, 18).build());
 
-        addRenderableWidget(Button.builder(Component.translatable("parcelco.btn.repair"), b ->
-                PacketDistributor.sendToServer(new ModNetworking.C2SLabelDeskActionPayload(menu.getPos(), "REPAIR_PARCEL", "")))
-                .bounds(x + 128, y + 42, 82, 18).build());
-
-        addRenderableWidget(Button.builder(Component.translatable("parcelco.btn.cycle_dest"), b -> {
-            int max = ClientSyncCache.stations.size();
-            targetStationIndex = (targetStationIndex + 2 > max) ? -1 : (targetStationIndex + 1);
-        }).bounds(x + 104, y + 66, 106, 16).build());
-
-        addRenderableWidget(Button.builder(Component.translatable("parcelco.btn.pack_parcel"), b -> {
-            String destId = (targetStationIndex >= 0 && targetStationIndex < ClientSyncCache.stations.size())
-                    ? ClientSyncCache.stations.get(targetStationIndex).id() : "";
-            PacketDistributor.sendToServer(new ModNetworking.C2SLabelDeskActionPayload(menu.getPos(), "PACK_CUSTOM", destId));
-        }).bounds(x + 168, y + 85, 44, 18).build());
+        addRenderableWidget(Button.builder(Component.translatable("parcelco.post.pack_trade"), b ->
+                PacketDistributor.sendToServer(new ModNetworking.C2SLabelDeskActionPayload(menu.getPos(), "PACK_CUSTOM", "")))
+                .bounds(x + 120, y + 63, 90, 18).build());
     }
 
     @Override
@@ -76,15 +62,11 @@ public class ParcelLabelDeskScreen extends AbstractContainerScreen<ParcelLabelDe
                 if (data.damaged()) {
                     g.drawString(font, Component.translatable("parcelco.ui.damaged"), x + 44, y + 48, 0xFFFF6666);
                 }
-            } else {
-                g.drawString(font, Component.translatable("parcelco.ui.place_parcel"), x + 44, y + 34, 0xFF998877);
             }
         }
 
-        String destLabel = (targetStationIndex >= 0 && targetStationIndex < ClientSyncCache.stations.size())
-                ? ClientSyncCache.stations.get(targetStationIndex).name()
-                : Component.translatable("parcelco.ui.market_sale").getString();
-        g.drawString(font, font.plainSubstrByWidth(destLabel, 84), x + 16, y + 70, 0xFF8CC8FF);
+        g.drawString(font, Component.translatable("parcelco.post.pack_contents"), x + 20, y + 73, 0xFFD8BC90);
+
     }
 
     @Override

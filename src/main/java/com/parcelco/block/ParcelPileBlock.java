@@ -1,9 +1,7 @@
 package com.parcelco.block;
 
 import com.parcelco.blockentity.ParcelPileBlockEntity;
-import com.parcelco.item.ParcelItem;
 import com.parcelco.logistics.ParcelSize;
-import com.parcelco.logistics.ParcelSlotLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -42,10 +40,9 @@ public class ParcelPileBlock extends Block implements EntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (level.getBlockEntity(pos) instanceof ParcelPileBlockEntity pile && !pile.isEmpty()) {
-            var sizes = pile.getParcels().stream().map(stack -> ParcelItem.getData(stack).size()).toList();
             VoxelShape shape = Shapes.empty();
-            for (var parcel : ParcelSlotLayout.layoutBlock(sizes, 0)) {
-                shape = Shapes.or(shape, parcelShape(parcel.size(), parcel.centerX(), parcel.centerZ()));
+            for (var parcel : pile.getPositions()) {
+                shape = Shapes.or(shape, parcelShape(parcel.size(), parcel.x(), parcel.z(), parcel.turned()));
             }
             return shape;
         }
@@ -53,12 +50,12 @@ public class ParcelPileBlock extends Block implements EntityBlock {
     }
 
     public static VoxelShape singleParcelShape(ParcelSize size) {
-        return parcelShape(size, 0.5, 0.5);
+        return parcelShape(size, 0.5, 0.5, false);
     }
 
-    private static VoxelShape parcelShape(ParcelSize size, double x, double z) {
-        double halfWidth = size.width() / 2.0;
-        double halfDepth = size.depth() / 2.0;
+    public static VoxelShape parcelShape(ParcelSize size, double x, double z, boolean turned) {
+        double halfWidth = (turned ? size.depth() : size.width()) / 2.0;
+        double halfDepth = (turned ? size.width() : size.depth()) / 2.0;
         return Shapes.box(x - halfWidth, 0, z - halfDepth, x + halfWidth, size.height(), z + halfDepth);
     }
 
@@ -82,15 +79,12 @@ public class ParcelPileBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof ParcelPileBlockEntity pile) {
-            ItemStack popped = pile.popLastParcel();
+            ItemStack popped = pile.takeAt(hit.getLocation().x - pos.getX(), hit.getLocation().z - pos.getZ());
             if (!popped.isEmpty()) {
                 if (!player.getInventory().add(popped)) {
                     player.drop(popped, false);
                 }
                 level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.7f, 1.1f);
-                if (pile.isEmpty()) {
-                    level.removeBlock(pos, false);
-                }
                 return InteractionResult.SUCCESS;
             }
         }

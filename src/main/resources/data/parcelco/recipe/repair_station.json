@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " T ",
+    "PIP",
+    "PPP"
+  ],
+  "key": {
+    "T": {
+      "item": "parcelco:packing_tape"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "parcelco:repair_station",
+    "count": 1
+  }
+}

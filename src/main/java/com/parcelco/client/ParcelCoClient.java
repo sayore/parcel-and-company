@@ -1,6 +1,7 @@
 package com.parcelco.client;
 
 import com.parcelco.ParcelCoMod;
+import com.parcelco.client.renderer.ParcelWorkstationRenderer;
 import com.parcelco.client.renderer.ParcelCartRenderer;
 import com.parcelco.client.renderer.ParcelPalletRenderer;
 import com.parcelco.client.renderer.ParcelPcRenderer;
@@ -44,6 +45,7 @@ public final class ParcelCoClient {
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModBlockEntities.PARCEL_WORKSTATION.get(), ParcelWorkstationRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PARCEL_STATION.get(), ParcelStationRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PARCEL_PILE.get(), ParcelPileRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PARCEL_PALLET.get(), ParcelPalletRenderer::new);

@@ -172,6 +172,15 @@ public final class DemoWorldBuilder {
             stampBe.tryPlaceParcel(ParcelItem.of(new ParcelData("PC-303S", ParcelSize.SMALL, 980, false, false, true, false, true, "Lindenbrook", "Müller Hannes", "", ParcelZone.MILLVALE, 32, 20, ParcelStage.LABELED, List.of())));
         }
 
+        BlockPos repairPos = new BlockPos(10, y, -8);
+        level.setBlock(repairPos, ModBlocks.REPAIR_STATION.get().defaultBlockState(), 3);
+        if (level.getBlockEntity(repairPos) instanceof com.parcelco.blockentity.ParcelWorkstationBlockEntity repair) {
+            repair.insert(ParcelItem.of(new ParcelData("PC-304R", ParcelSize.SMALL, 690,
+                    false, false, false, true, true, "Postamt", "Elara", "", ParcelZone.LINDENBROOK,
+                    12, 9, ParcelStage.UNPROCESSED, List.of())));
+        }
+        level.setBlock(new BlockPos(10, y, -10), ModBlocks.LABEL_MACHINE.get().defaultBlockState(), 3);
+
         // Warehouse Sorting Bay (West Wing: 4 Zone-Filtered Pallets)
         setupPallet(level, new BlockPos(0, y, -8), ParcelZone.LINDENBROOK, List.of(
                 new ParcelData("PC-401", ParcelSize.SMALL, 600, false, false, false, false, true, "A", "Elara", "", ParcelZone.LINDENBROOK, 16, 12, ParcelStage.STAMPED, List.of()),

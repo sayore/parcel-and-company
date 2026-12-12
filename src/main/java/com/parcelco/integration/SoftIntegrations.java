@@ -86,6 +86,23 @@ public final class SoftIntegrations {
         };
     }
 
+    public static boolean isMcaResidentAt(Entity entity, BlockPos station) {
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        if (!"mca".equals(id.getNamespace()) || !(entity instanceof net.minecraft.world.entity.npc.Villager)) return false;
+        try {
+            Object residency = entity.getClass().getMethod("getResidency").invoke(entity);
+            Object result = residency.getClass().getMethod("getHomeVillage").invoke(residency);
+            if (!(result instanceof java.util.Optional<?> village) || village.isEmpty()) return false;
+            Object home = village.get();
+            var within = home.getClass().getMethod("isWithinHorizontalBoundaries", BlockPos.class);
+            return Boolean.TRUE.equals(home.getClass().getMethod("isVillage").invoke(home))
+                    && Boolean.TRUE.equals(within.invoke(home, station))
+                    && Boolean.TRUE.equals(within.invoke(home, entity.blockPosition()));
+        } catch (ReflectiveOperationException | LinkageError incompatibleMcaVersion) {
+            return false;
+        }
+    }
+
     public static HouseholdProfile pickHousehold(ServerLevel level, BlockPos nearPos, RandomSource random) {
         List<HouseholdProfile> pool = new ArrayList<>(DEFAULT_HOUSEHOLDS);
         if (level != null && nearPos != null) {

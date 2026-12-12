@@ -12,6 +12,7 @@ import com.parcelco.entity.ParcelCartEntity;
 import com.parcelco.integration.SoftIntegrations;
 import com.parcelco.item.ParcelItem;
 import com.parcelco.logistics.ParcelData;
+import com.parcelco.logistics.StationDispatch;
 import com.parcelco.logistics.ParcelStage;
 import com.parcelco.logistics.ParcelZone;
 import com.parcelco.registry.ModBlocks;
@@ -46,7 +47,7 @@ public final class ModNetworking {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar reg = event.registrar("1");
+        PayloadRegistrar reg = event.registrar("2");
         reg.playToServer(C2SPlaceOrderPayload.TYPE, C2SPlaceOrderPayload.STREAM_CODEC, ModNetworking::handlePlaceOrder);
         reg.playToServer(C2SRemoteOrderPayload.TYPE, C2SRemoteOrderPayload.STREAM_CODEC, ModNetworking::handleRemoteOrder);
         reg.playToServer(C2SSellItemsPayload.TYPE, C2SSellItemsPayload.STREAM_CODEC, ModNetworking::handleSellItems);
@@ -360,7 +361,7 @@ public final class ModNetworking {
     }
 
     public record S2CCartSyncPayload(
-            int entityId, boolean following, int payoutPreview, List<ClientSyncCache.StationSummary> stations
+            int entityId, boolean following, int transitSeconds, List<ClientSyncCache.StationSummary> stations
     ) implements CustomPacketPayload {
         public static final Type<S2CCartSyncPayload> TYPE = new Type<>(ParcelCoMod.id("cart_sync"));
         public static final StreamCodec<RegistryFriendlyByteBuf, S2CCartSyncPayload> STREAM_CODEC = new StreamCodec<>() {
@@ -368,20 +369,20 @@ public final class ModNetworking {
             public S2CCartSyncPayload decode(RegistryFriendlyByteBuf buf) {
                 int id = buf.readVarInt();
                 boolean following = buf.readBoolean();
-                int payout = buf.readVarInt();
+                int transit = buf.readVarInt();
                 int len = buf.readVarInt();
                 List<ClientSyncCache.StationSummary> sts = new ArrayList<>(len);
                 for (int i = 0; i < len; i++) {
                     sts.add(new ClientSyncCache.StationSummary(buf.readUtf(32), buf.readUtf(64), buf.readUtf(32), buf.readUtf(32)));
                 }
-                return new S2CCartSyncPayload(id, following, payout, sts);
+                return new S2CCartSyncPayload(id, following, transit, sts);
             }
 
             @Override
             public void encode(RegistryFriendlyByteBuf buf, S2CCartSyncPayload p) {
                 buf.writeVarInt(p.entityId);
                 buf.writeBoolean(p.following);
-                buf.writeVarInt(p.payoutPreview);
+                buf.writeVarInt(p.transitSeconds);
                 buf.writeVarInt(p.stations.size());
                 for (var s : p.stations) {
                     buf.writeUtf(s.id(), 32);
@@ -470,7 +471,7 @@ public final class ModNetworking {
             sts.add(new ClientSyncCache.StationSummary(r.stationId, r.name, r.tier.name(), r.pos.toShortString()));
         }
         PacketDistributor.sendToPlayer(player, new S2CCartSyncPayload(
-                cart.getId(), cart.isFollowingOwner(), cart.getEstimatedPayoutWithBonus(), sts
+                cart.getId(), cart.isFollowingOwner(), ParcelConfig.CART_TRANSIT_SECONDS.get(), sts
         ));
     }
 
@@ -480,6 +481,7 @@ public final class ModNetworking {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             if (!(sp.level().getBlockEntity(payload.stationPos()) instanceof ParcelStationBlockEntity be)) return;
+            if (sp.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(payload.stationPos())) > 64) return;
             ParcelWorldData data = ParcelWorldData.get(sp.server);
             ParcelWorldData.StationRecord record = data.findStationAt(sp.level().dimension(), payload.stationPos());
             if (record == null) return;
@@ -570,6 +572,7 @@ public final class ModNetworking {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             if (!(sp.level().getBlockEntity(payload.stationPos()) instanceof ParcelStationBlockEntity be)) return;
+            if (sp.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(payload.stationPos())) > 64) return;
             ParcelWorldData data = ParcelWorldData.get(sp.server);
             ParcelWorldData.StationRecord record = data.findStationAt(sp.level().dimension(), payload.stationPos());
             if (record == null) return;
@@ -611,6 +614,7 @@ public final class ModNetworking {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             if (!(sp.level().getBlockEntity(payload.stationPos()) instanceof ParcelStationBlockEntity be)) return;
+            if (sp.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(payload.stationPos())) > 64) return;
             ParcelWorldData data = ParcelWorldData.get(sp.server);
             ParcelWorldData.StationRecord record = data.findStationAt(sp.level().dimension(), payload.stationPos());
             if (record == null) return;
@@ -635,26 +639,13 @@ public final class ModNetworking {
                     }
                 }
                 case "DISPATCH_OUTGOING" -> {
-                    ItemStack out = be.getOutgoing().getStackInSlot(0);
-                    if (!out.isEmpty() && out.getItem() instanceof ParcelItem) {
-                        ParcelData pData = ParcelItem.getData(out);
-                        if (pData.isReadyForDispatch()) {
-                            be.getOutgoing().setStackInSlot(0, ItemStack.EMPTY);
-                            if (!pData.destinationStationId().isEmpty()) {
-                                ParcelWorldData.StationRecord target = data.getStation(pData.destinationStationId());
-                                if (target != null) {
-                                    long eta = sp.server.overworld().getGameTime() + 20L * 15L;
-                                    data.queueShipment(new ParcelWorldData.PendingShipment(
-                                            target.stationId, sp.getUUID(), eta, List.of(pData), "Weiterleitung -> " + target.name
-                                    ));
-                                    sp.sendSystemMessage(Component.translatable("parcelco.msg.forwarded_parcel", target.name).withStyle(ChatFormatting.AQUA));
-                                }
-                            } else {
-                                int earned = data.processOutgoingParcels(sp.server, sp.getUUID(), List.of(pData), false);
-                                sp.sendSystemMessage(Component.translatable("parcelco.msg.dispatched_single", earned).withStyle(ChatFormatting.GREEN));
-                            }
-                        }
-                    }
+                    if (sp.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(payload.stationPos())) > 64) return;
+                    StationDispatch.send(sp, be, record, "");
+                }
+                case "CLAIM_MAIL" -> {
+                    if (sp.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(payload.stationPos())) > 64) return;
+                    int count = data.claimCityMail(sp, record);
+                    sp.displayClientMessage(Component.translatable("parcelco.post.claimed", count, record.city), true);
                 }
                 case "FULFILL_CONTRACT" -> data.fulfillContract(sp, payload.arg());
                 case "UPGRADE_POST_OFFICE" -> {
@@ -694,29 +685,8 @@ public final class ModNetworking {
             ParcelWorldData data = ParcelWorldData.get(sp.server);
 
             switch (payload.action()) {
-                case "APPLY_LABEL" -> {
-                    ItemStack work = desk.getWorkSlot().getStackInSlot(0);
-                    if (!work.isEmpty() && work.getItem() instanceof ParcelItem) {
-                        ParcelData pData = ParcelItem.getData(work);
-                        if (pData.stage() == ParcelStage.WEIGHED || pData.stage() == ParcelStage.UNPROCESSED) {
-                            ParcelItem.setData(work, pData.withStage(ParcelStage.LABELED));
-                            desk.sync();
-                            sp.level().playSound(null, payload.pos(), SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, SoundSource.BLOCKS, 0.7f, 1.15f);
-                        }
-                    }
-                }
-                case "REPAIR_PARCEL" -> {
-                    ItemStack work = desk.getWorkSlot().getStackInSlot(0);
-                    if (!work.isEmpty() && work.getItem() instanceof ParcelItem) {
-                        ParcelData pData = ParcelItem.getData(work);
-                        if (pData.damaged() && data.spendCredits(sp.getUUID(), 5)) {
-                            ParcelItem.setData(work, pData.repaired());
-                            desk.sync();
-                            sp.level().playSound(null, payload.pos(), SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.7f, 1.2f);
-                        }
-                    }
-                }
-                case "PACK_CUSTOM" -> {
+                case "PACK_CUSTOM", "PACK_MAIL" -> {
+                    if (sp.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(payload.pos())) > 64) return;
                     if (!desk.getOutputSlot().getStackInSlot(0).isEmpty()) return;
                     List<ItemStack> items = new ArrayList<>();
                     int totalValue = 0;
@@ -730,12 +700,13 @@ public final class ModNetworking {
                         }
                     }
                     if (!items.isEmpty()) {
-                        String destId = payload.targetStationId() == null ? "" : payload.targetStationId();
-                        String recipient = destId.isEmpty() ? "Parcel Market Ankauf" : ("Station " + destId);
+                        boolean mail = payload.action().equals("PACK_MAIL");
+                        String recipient = mail ? "" : "Parcel Market";
                         ParcelData pData = ParcelData.createOutgoingParcel(
                                 sp.level().random, sp.getName().getString(), recipient,
-                                destId, ParcelZone.LINDENBROOK, totalValue, items
+                                "", ParcelZone.LINDENBROOK, totalValue, items
                         );
+                        if (mail) pData = pData.packedForMail();
                         desk.getOutputSlot().setStackInSlot(0, ParcelItem.of(pData));
                         desk.sync();
                         sp.level().playSound(null, payload.pos(), SoundEvents.BUNDLE_INSERT, SoundSource.BLOCKS, 0.8f, 1.05f);
@@ -761,8 +732,7 @@ public final class ModNetworking {
                     if (cart.getParcels().isEmpty()) {
                         sp.sendSystemMessage(Component.translatable("parcelco.msg.cart_empty").withStyle(ChatFormatting.YELLOW));
                     } else {
-                        cart.dispatch(sp, payload.targetStationId(), payload.parkAtTarget());
-                        sp.closeContainer();
+                        if (cart.dispatch(sp, payload.targetStationId(), payload.parkAtTarget())) sp.closeContainer();
                     }
                 }
             }
@@ -799,7 +769,7 @@ public final class ModNetworking {
         ctx.enqueueWork(() -> {
             ClientSyncCache.cartEntityId = payload.entityId();
             ClientSyncCache.cartFollowing = payload.following();
-            ClientSyncCache.cartPayoutPreview = payload.payoutPreview();
+            ClientSyncCache.cartTransitSeconds = payload.transitSeconds();
             ClientSyncCache.stations = new ArrayList<>(payload.stations());
         });
     }

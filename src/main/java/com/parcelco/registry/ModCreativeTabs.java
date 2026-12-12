@@ -24,6 +24,10 @@ public final class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.parcelco"))
                     .icon(() -> new ItemStack(ModItems.PARCEL_SHELTER.get()))
                     .displayItems((params, output) -> {
+                        output.accept(ModItems.REPAIR_STATION.get());
+                        output.accept(ModItems.LABEL_MACHINE.get());
+                        output.accept(ModItems.DISPATCH_FLOOR.get());
+                        output.accept(ModItems.PACKING_TAPE.get());
                         output.accept(ModItems.PARCEL_GUIDE.get());
                         output.accept(ModItems.PARCEL_SHELTER.get());
                         output.accept(ModItems.POST_OFFICE_DESK.get());

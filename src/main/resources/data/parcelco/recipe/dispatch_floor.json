@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:yellow_dye"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "parcelco:dispatch_floor",
+    "count": 2
+  }
+}

@@ -1,15 +1,19 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "top": "parcelco:block/parcel_label_desk",
-    "side": "parcelco:block/shelter_timber",
-    "particle": "parcelco:block/shelter_timber"
+    "surface": "parcelco:block/parcel_label_desk",
+    "particle": "parcelco:block/shelter_timber",
+    "wood": "parcelco:block/shelter_timber",
+    "iron": "parcelco:block/parcel_brushed_iron",
+    "enamel": "parcelco:block/machine_enamel",
+    "brass": "parcelco:block/machine_brass",
+    "paper": "minecraft:block/white_wool"
   },
   "elements": [
     {
       "from": [
         0,
-        0,
+        12,
         0
       ],
       "to": [
@@ -19,23 +23,333 @@
       ],
       "faces": {
         "up": {
-          "texture": "#top"
+          "texture": "#surface"
         },
         "down": {
-          "texture": "#side"
+          "texture": "#surface"
         },
         "north": {
-          "texture": "#side"
+          "texture": "#surface"
         },
         "south": {
-          "texture": "#side"
-        },
-        "east": {
-          "texture": "#side"
+          "texture": "#surface"
         },
         "west": {
-          "texture": "#side"
+          "texture": "#surface"
+        },
+        "east": {
+          "texture": "#surface"
         }
+      }
+    },
+    {
+      "from": [
+        1,
+        11,
+        1
+      ],
+      "to": [
+        15,
+        12,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        },
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        0.5,
+        2
+      ],
+      "to": [
+        7,
+        12,
+        5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        },
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        }
+      },
+      "rotation": {
+        "origin": [
+          6,
+          12,
+          3.5
+        ],
+        "axis": "z",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        5,
+        0.5,
+        11
+      ],
+      "to": [
+        7,
+        12,
+        14
+      ],
+      "faces": {
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        },
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        }
+      },
+      "rotation": {
+        "origin": [
+          6,
+          12,
+          12.5
+        ],
+        "axis": "z",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        9,
+        0.5,
+        2
+      ],
+      "to": [
+        11,
+        12,
+        5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        },
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        }
+      },
+      "rotation": {
+        "origin": [
+          10,
+          12,
+          3.5
+        ],
+        "axis": "z",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        9,
+        0.5,
+        11
+      ],
+      "to": [
+        11,
+        12,
+        14
+      ],
+      "faces": {
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        },
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        }
+      },
+      "rotation": {
+        "origin": [
+          10,
+          12,
+          12.5
+        ],
+        "axis": "z",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        1.5,
+        7,
+        1.5
+      ],
+      "to": [
+        14.5,
+        11,
+        14.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        },
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        8.5,
+        0.6
+      ],
+      "to": [
+        12,
+        10,
+        1.8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#iron"
+        },
+        "down": {
+          "texture": "#iron"
+        },
+        "north": {
+          "texture": "#iron"
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          9.25,
+          1.25
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        2,
+        10,
+        12.5
+      ],
+      "to": [
+        14,
+        12,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        },
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          10.5,
+          14
+        ],
+        "axis": "x",
+        "angle": 22.5
       }
     }
   ]

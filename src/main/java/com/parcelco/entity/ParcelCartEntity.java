@@ -1,6 +1,5 @@
 package com.parcelco.entity;
 
-import com.parcelco.ParcelConfig;
 import com.parcelco.economy.ParcelWorldData;
 import com.parcelco.item.ParcelItem;
 import com.parcelco.logistics.ParcelData;
@@ -97,18 +96,6 @@ public class ParcelCartEntity extends Entity implements MenuProvider {
         int sum = 0;
         for (ItemStack s : getParcels()) {
             sum += ParcelItem.getData(s).weightGrams();
-        }
-        return sum;
-    }
-
-    public int getEstimatedPayoutWithBonus() {
-        int sum = 0;
-        float mult = 1.0f + (ParcelConfig.CART_DISPATCH_BONUS_PERCENT.get() / 100.0f);
-        for (ItemStack s : getParcels()) {
-            int p = ParcelItem.getData(s).calculateFinalPayout();
-            if (p > 0) {
-                sum += Math.round(p * mult);
-            }
         }
         return sum;
     }
@@ -241,30 +228,23 @@ public class ParcelCartEntity extends Entity implements MenuProvider {
         }
     }
 
-    public void dispatch(ServerPlayer player, String targetStationId, boolean parkAtTarget) {
-        if (!(level() instanceof ServerLevel sl) || parcels.isEmpty()) {
-            return;
+    public boolean dispatch(ServerPlayer player, String targetStationId, boolean parkAtTarget) {
+        if (ownerUuid != null && !ownerUuid.equals(player.getUUID())) {
+            player.displayClientMessage(Component.translatable("parcelco.post.cart_owner"), true);
+            return false;
         }
-        List<ParcelData> carried = new ArrayList<>(parcels.size());
-        for (ItemStack s : parcels) {
-            if (!s.isEmpty()) {
-                carried.add(ParcelItem.getData(s));
-            }
-        }
-        long eta = sl.getServer().overworld().getGameTime() + ParcelConfig.CART_TRANSIT_SECONDS.get() * 20L;
-        ParcelWorldData.get(sl.getServer()).queueCartDispatch(new ParcelWorldData.PendingCartDispatch(
-                ownerUuid != null ? ownerUuid : player.getUUID(),
-                sl.dimension(),
-                blockPosition(),
-                targetStationId == null ? "" : targetStationId,
-                parkAtTarget,
-                eta,
-                carried
-        ));
-        sl.playSound(null, blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 0.8f, 1.15f);
-        sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.4, getZ(), 14, 0.4, 0.25, 0.4, 0.04);
+        if (!(level() instanceof ServerLevel serverLevel) || parcels.isEmpty()) return false;
+        List<ParcelData> cargo = parcels.stream().map(ParcelItem::getData).toList();
+        var result = ParcelWorldData.get(serverLevel.getServer()).offerDispatch(player, blockPosition(),
+                targetStationId, cargo, true, parkAtTarget);
+        player.displayClientMessage(Component.translatable(result.key), true);
+        if (result != ParcelWorldData.DispatchResult.ACCEPTED) return false;
+
+        serverLevel.playSound(null, blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 0.8f, 1.15f);
+        serverLevel.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.4, getZ(), 14, 0.4, 0.25, 0.4, 0.04);
         parcels.clear();
         discard();
+        return true;
     }
 
     @Override

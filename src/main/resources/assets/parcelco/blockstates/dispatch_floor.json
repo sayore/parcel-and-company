@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "parcelco:block/dispatch_floor"
+    }
+  }
+}

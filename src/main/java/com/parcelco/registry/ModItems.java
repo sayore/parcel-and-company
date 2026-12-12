@@ -37,6 +37,11 @@ public final class ModItems {
     public static final DeferredItem<ShippingManifestItem> SHIPPING_MANIFEST = ITEMS.register("shipping_manifest",
             () -> new ShippingManifestItem(new Item.Properties().stacksTo(1)));
 
+    public static final DeferredItem<BlockItem> REPAIR_STATION = ITEMS.registerSimpleBlockItem(ModBlocks.REPAIR_STATION);
+    public static final DeferredItem<BlockItem> LABEL_MACHINE = ITEMS.registerSimpleBlockItem(ModBlocks.LABEL_MACHINE);
+    public static final DeferredItem<BlockItem> DISPATCH_FLOOR = ITEMS.registerSimpleBlockItem(ModBlocks.DISPATCH_FLOOR);
+    public static final DeferredItem<Item> PACKING_TAPE = ITEMS.register("packing_tape", () -> new Item(new Item.Properties()));
+
     private ModItems() {
     }
 }

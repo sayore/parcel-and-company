@@ -6,6 +6,7 @@ import com.parcelco.entity.ParcelCartEntity;
 import com.parcelco.integration.SoftIntegrations;
 import com.parcelco.item.ParcelItem;
 import com.parcelco.logistics.ParcelData;
+import com.parcelco.logistics.PostalAddress;
 import com.parcelco.logistics.ParcelStage;
 import com.parcelco.logistics.ParcelZone;
 import com.parcelco.registry.ModEntities;
@@ -28,6 +29,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -45,6 +47,8 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class ParcelWorldData extends SavedData {
+    private static final int CITY_MAILBOX_CAPACITY = 128;
+    private static final int BASE_POSTAGE = 5;
     private static final String DATA_NAME = "parcelco_world_data";
 
     public enum StationTier {
@@ -75,6 +79,7 @@ public final class ParcelWorldData extends SavedData {
 
     public static final class StationRecord {
         public String stationId;
+        public String city;
         public String name;
         public UUID ownerUuid;
         public ResourceKey<Level> dimension;
@@ -87,6 +92,7 @@ public final class ParcelWorldData extends SavedData {
 
         public StationRecord(String stationId, String name, UUID ownerUuid, ResourceKey<Level> dimension, BlockPos pos, StationTier tier) {
             this.stationId = stationId;
+            this.city = PostalAddress.cityKey(stationId);
             this.name = name;
             this.ownerUuid = ownerUuid;
             this.dimension = dimension;
@@ -107,15 +113,33 @@ public final class ParcelWorldData extends SavedData {
     ) {
     }
 
-    public record PendingCartDispatch(
+    public record PendingDispatch(
             UUID ownerUuid,
             ResourceKey<Level> homeDim,
             BlockPos homePos,
             String targetStationId,
             boolean parkAtTarget,
             long arrivalGameTime,
-            List<ParcelData> parcels
+            List<ParcelData> parcels,
+            DispatchMode mode,
+            boolean returnCart
     ) {
+    }
+
+    public enum DispatchMode { LEGACY, MARKET, CITY, RETURN }
+
+    private record CityMail(UUID sender, ParcelData parcel) {
+    }
+
+    public enum DispatchResult {
+        ACCEPTED("accepted"), BUSY("busy"), NOT_READY("not_ready"), MIXED("mixed"),
+        UNKNOWN_CITY("unknown_city"), NO_POSTAGE("no_postage");
+
+        public final String key;
+
+        DispatchResult(String key) {
+            this.key = "parcelco.post." + key;
+        }
     }
 
     public static final class DeliveryContract {
@@ -154,8 +178,10 @@ public final class ParcelWorldData extends SavedData {
     private final java.util.Set<UUID> demoEquippedPlayers = new java.util.HashSet<>();
     private final Map<UUID, PlayerAccount> accounts = new HashMap<>();
     private final Map<String, StationRecord> stations = new LinkedHashMap<>();
+    private final Map<String, UUID> cityOwners = new LinkedHashMap<>();
+    private final Map<String, List<CityMail>> cityMail = new HashMap<>();
     private final List<PendingShipment> pendingShipments = new ArrayList<>();
-    private final List<PendingCartDispatch> pendingCarts = new ArrayList<>();
+    private final List<PendingDispatch> pendingDispatches = new ArrayList<>();
     private final List<DeliveryContract> contracts = new ArrayList<>();
     private final List<FlashDeal> activeFlashDeals = new ArrayList<>();
     private final Map<String, Integer> remainingStock = new HashMap<>();
@@ -233,6 +259,7 @@ public final class ParcelWorldData extends SavedData {
         String defaultName = tier == StationTier.POST_OFFICE ? "Postfiliale #" + (stations.size() + 1) : "Paketunterstand #" + (stations.size() + 1);
         StationRecord record = new StationRecord(id, defaultName, ownerUuid, dim, pos.immutable(), tier);
         stations.put(id, record);
+        cityOwners.putIfAbsent(record.city, ownerUuid);
         setDirty();
         return record;
     }
@@ -260,13 +287,20 @@ public final class ParcelWorldData extends SavedData {
     }
 
     public List<PendingShipment> getShipmentsForStation(String stationId) {
-        List<PendingShipment> list = new ArrayList<>();
-        for (PendingShipment s : pendingShipments) {
-            if (s.targetStationId().equals(stationId)) {
-                list.add(s);
+        List<PendingShipment> shipments = new ArrayList<>();
+        for (PendingShipment shipment : pendingShipments) {
+            if (shipment.targetStationId().equals(stationId)) shipments.add(shipment);
+        }
+        StationRecord station = stations.get(stationId);
+        if (station != null) {
+            for (PendingDispatch dispatch : pendingDispatches) {
+                if (dispatch.mode() == DispatchMode.CITY && dispatch.targetStationId().equals(station.city)) {
+                    shipments.add(new PendingShipment(stationId, dispatch.ownerUuid(), dispatch.arrivalGameTime(),
+                            dispatch.parcels(), station.city));
+                }
             }
         }
-        return list;
+        return shipments;
     }
 
     public List<DeliveryContract> getActiveContracts() {
@@ -302,9 +336,95 @@ public final class ParcelWorldData extends SavedData {
         setDirty();
     }
 
-    public void queueCartDispatch(PendingCartDispatch dispatch) {
-        pendingCarts.add(dispatch);
+    public boolean hasCity(String city) {
+        String key = PostalAddress.cityKey(city);
+        return cityOwners.containsKey(key) && stations.values().stream().anyMatch(station -> station.city.equals(key));
+    }
+
+    public boolean assignCity(StationRecord station, ServerPlayer player, String name) {
+        String city = PostalAddress.cityKey(name);
+        UUID actor = player.getUUID();
+        if (city.isEmpty() || (!station.ownerUuid.equals(actor) && !player.hasPermissions(2))) return false;
+        UUID owner = cityOwners.get(city);
+        if (owner != null && !owner.equals(actor) && !player.hasPermissions(2)) return false;
+        cityOwners.putIfAbsent(city, actor);
+        station.city = city;
         setDirty();
+        return true;
+    }
+
+    public boolean residentBelongsToCity(net.minecraft.world.entity.Entity resident, String city) {
+        return stations.values().stream().anyMatch(station -> station.city.equals(city)
+                && station.dimension.equals(resident.level().dimension())
+                && SoftIntegrations.isMcaResidentAt(resident, station.pos));
+    }
+
+    public int claimCityMail(ServerPlayer player, StationRecord station) {
+        List<CityMail> mailbox = cityMail.get(station.city);
+        if (mailbox == null) return 0;
+        int claimed = 0;
+        Iterator<CityMail> it = mailbox.iterator();
+        while (it.hasNext()) {
+            CityMail mail = it.next();
+            var address = mail.parcel.postalAddress();
+            UUID recipient = address.filter(a -> a.kind() == PostalAddress.Kind.PLAYER)
+                    .map(PostalAddress::recipientId).orElse(mail.sender);
+            if (!recipient.equals(player.getUUID())) continue;
+            ItemStack parcel = ParcelItem.of(mail.parcel.received());
+            if (!player.getInventory().add(parcel)) break;
+            it.remove();
+            claimed++;
+        }
+        if (mailbox.isEmpty()) cityMail.remove(station.city);
+        if (claimed > 0) setDirty();
+        return claimed;
+    }
+
+    public DispatchResult offerDispatch(ServerPlayer player, BlockPos origin, String destination, List<ParcelData> cargo,
+                                        boolean returnCart, boolean parkAtTarget) {
+        UUID sender = player.getUUID();
+        if (pendingDispatches.stream().anyMatch(job -> job.ownerUuid().equals(sender) && job.mode() != DispatchMode.RETURN)) {
+            return DispatchResult.BUSY;
+        }
+        if (cargo.isEmpty() || cargo.stream().anyMatch(parcel -> !parcel.isReadyForDispatch())) {
+            return DispatchResult.NOT_READY;
+        }
+
+        String city = "";
+        int paidUnits = 0;
+        boolean market = false;
+        for (ParcelData parcel : cargo) {
+            var address = parcel.postalAddress();
+            if (address.isEmpty()) {
+                if (PostalAddress.isPostalDestination(parcel.destinationStationId())) return DispatchResult.UNKNOWN_CITY;
+                String selected = parcel.destinationStationId().isEmpty() ? destination : parcel.destinationStationId();
+                if (selected.isEmpty()) {
+                    if (parcel.stage() == ParcelStage.STAMPED && !parcel.contents().isEmpty()) return DispatchResult.NOT_READY;
+                    market = true;
+                    continue;
+                }
+                StationRecord legacy = stations.get(selected);
+                if (legacy == null) return DispatchResult.UNKNOWN_CITY;
+                if (!city.isEmpty() && !city.equals(legacy.city)) return DispatchResult.MIXED;
+                city = legacy.city;
+                if (!parcel.contents().isEmpty()) paidUnits += parcel.size().capacityCost();
+            } else {
+                PostalAddress route = address.get();
+                if (!city.isEmpty() && !city.equals(route.city())) return DispatchResult.MIXED;
+                city = route.city();
+                if (!parcel.contents().isEmpty() && route.kind() != PostalAddress.Kind.VILLAGER) {
+                    paidUnits += parcel.size().capacityCost();
+                }
+            }
+        }
+        if (market && !city.isEmpty()) return DispatchResult.MIXED;
+        if (!city.isEmpty() && !hasCity(city)) return DispatchResult.UNKNOWN_CITY;
+        if (paidUnits > 0 && !spendCredits(sender, BASE_POSTAGE + paidUnits)) return DispatchResult.NO_POSTAGE;
+        long eta = player.server.overworld().getGameTime() + ParcelConfig.CART_TRANSIT_SECONDS.get() * 20L;
+        pendingDispatches.add(new PendingDispatch(sender, player.serverLevel().dimension(), origin.immutable(), city,
+                parkAtTarget, eta, List.copyOf(cargo), market ? DispatchMode.MARKET : DispatchMode.CITY, returnCart));
+        setDirty();
+        return DispatchResult.ACCEPTED;
     }
 
     public void refreshDailyMarket(ServerLevel overworld, long day) {
@@ -508,7 +628,13 @@ public final class ParcelWorldData extends SavedData {
             PendingShipment shipment = shipIt.next();
             if (gameTime >= shipment.arrivalGameTime()) {
                 StationRecord station = stations.get(shipment.targetStationId());
-                if (station != null) {
+                if (station == null) {
+                    String city = PostalAddress.cityKey(shipment.targetStationId());
+                    if (city.isEmpty()) continue;
+                    List<CityMail> mailbox = cityMail.computeIfAbsent(city, ignored -> new ArrayList<>());
+                    if (mailbox.size() + shipment.parcels().size() > CITY_MAILBOX_CAPACITY) continue;
+                    for (ParcelData parcel : shipment.parcels()) mailbox.add(new CityMail(shipment.ownerUuid(), parcel));
+                } else {
                     deliverParcelsToStation(server, station, shipment.parcels(), false);
                 }
                 shipIt.remove();
@@ -516,16 +642,27 @@ public final class ParcelWorldData extends SavedData {
             }
         }
 
-        // 2. Complete due cart dispatches
-        Iterator<PendingCartDispatch> cartIt = pendingCarts.iterator();
+        // A completed shipment and a cart waiting for a loaded return position are separate phases.
+        var cartIt = pendingDispatches.listIterator();
         while (cartIt.hasNext()) {
-            PendingCartDispatch cart = cartIt.next();
-            if (gameTime >= cart.arrivalGameTime()) {
-                completeCartDispatch(server, cart);
+            PendingDispatch dispatch = cartIt.next();
+            if (gameTime < dispatch.arrivalGameTime()) continue;
+            if (dispatch.mode() == DispatchMode.RETURN) {
+                if (!returnCart(server, dispatch)) continue;
                 cartIt.remove();
-                setDirty();
+            } else {
+                if (!completeDispatch(server, dispatch)) continue;
+                if (dispatch.returnCart() && !returnCart(server, dispatch)) {
+                    cartIt.set(new PendingDispatch(dispatch.ownerUuid(), dispatch.homeDim(), dispatch.homePos(),
+                            dispatch.targetStationId(), dispatch.parkAtTarget(), gameTime, List.of(),
+                            DispatchMode.RETURN, true));
+                } else {
+                    cartIt.remove();
+                }
             }
+            setDirty();
         }
+        if (gameTime % 100 == 0) deliverResidentMail(server);
 
         // 3. Morning / evening automatic customer parcel drops
         if (ParcelConfig.ENABLE_AUTO_CUSTOMER_BATCHES.get()) {
@@ -546,42 +683,76 @@ public final class ParcelWorldData extends SavedData {
         }
     }
 
-    private void completeCartDispatch(MinecraftServer server, PendingCartDispatch dispatch) {
+    private boolean completeDispatch(MinecraftServer server, PendingDispatch dispatch) {
         ServerPlayer owner = server.getPlayerList().getPlayer(dispatch.ownerUuid());
-        ResourceKey<Level> respawnDim = dispatch.homeDim();
-        BlockPos respawnPos = dispatch.homePos();
+        if (dispatch.mode() == DispatchMode.MARKET
+                || (dispatch.mode() == DispatchMode.LEGACY && dispatch.targetStationId().isEmpty())) {
+            int earned = processOutgoingParcels(server, dispatch.ownerUuid(), dispatch.parcels(),
+                    dispatch.mode() == DispatchMode.LEGACY);
+            if (owner != null) owner.sendSystemMessage(Component.translatable(
+                    "parcelco.post.market_paid", dispatch.parcels().size(), earned));
+            return true;
+        }
 
-        if (dispatch.targetStationId().isEmpty()) {
-            int earned = processOutgoingParcels(server, dispatch.ownerUuid(), dispatch.parcels(), true);
-            if (owner != null) {
-                owner.sendSystemMessage(Component.translatable("parcelco.msg.cart_payout", dispatch.parcels().size(), earned)
-                        .withStyle(ChatFormatting.GREEN));
-            }
-        } else {
-            StationRecord target = stations.get(dispatch.targetStationId());
+        String city = dispatch.targetStationId();
+        if (dispatch.mode() == DispatchMode.LEGACY) {
+            StationRecord target = stations.get(city);
             if (target != null) {
                 deliverParcelsToStation(server, target, dispatch.parcels(), false);
-                if (dispatch.parkAtTarget()) {
-                    respawnDim = target.dimension;
-                    respawnPos = target.pos.above();
-                }
-                if (owner != null) {
-                    owner.sendSystemMessage(Component.translatable("parcelco.msg.cart_delivered_station", dispatch.parcels().size(), target.name)
-                            .withStyle(ChatFormatting.AQUA));
-                }
+                return true;
             }
+            // Legacy carts whose station disappeared can still be recovered from their old city key.
+            city = PostalAddress.cityKey(city);
+            cityOwners.putIfAbsent(city, dispatch.ownerUuid());
         }
+        List<CityMail> mailbox = cityMail.computeIfAbsent(city, ignored -> new ArrayList<>());
+        if (mailbox.size() + dispatch.parcels().size() > CITY_MAILBOX_CAPACITY) return false;
+        for (ParcelData parcel : dispatch.parcels()) mailbox.add(new CityMail(dispatch.ownerUuid(), parcel));
+        if (owner != null) owner.sendSystemMessage(Component.translatable("parcelco.post.arrived", city));
+        return true;
+    }
 
-        ServerLevel level = server.getLevel(respawnDim);
-        if (level != null) {
-            ParcelCartEntity cart = ModEntities.PARCEL_CART.get().create(level);
-            if (cart != null) {
-                cart.setPos(respawnPos.getX() + 0.5, respawnPos.getY() + 0.1, respawnPos.getZ() + 0.5);
-                cart.setOwnerUuid(dispatch.ownerUuid());
-                level.addFreshEntity(cart);
-                level.playSound(null, respawnPos, SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 0.7f, 1.3f);
+    private boolean returnCart(MinecraftServer server, PendingDispatch dispatch) {
+        StationRecord target = dispatch.parkAtTarget()
+                ? stations.values().stream().filter(station -> station.city.equals(dispatch.targetStationId())
+                        || station.stationId.equals(dispatch.targetStationId())).findFirst().orElse(null)
+                : null;
+        ServerLevel level = server.getLevel(target == null ? dispatch.homeDim() : target.dimension);
+        BlockPos pos = target == null ? dispatch.homePos() : target.pos.above();
+        if (level == null || !level.isLoaded(pos)) return false;
+        ParcelCartEntity cart = ModEntities.PARCEL_CART.get().create(level);
+        if (cart == null) return false;
+        cart.setPos(pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5);
+        cart.setOwnerUuid(dispatch.ownerUuid());
+        if (!level.noCollision(cart) || !level.addFreshEntity(cart)) return false;
+        level.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 0.7f, 1.3f);
+        return true;
+    }
+
+    private void deliverResidentMail(MinecraftServer server) {
+        for (var entry : cityMail.entrySet()) {
+            Iterator<CityMail> mail = entry.getValue().iterator();
+            while (mail.hasNext()) {
+                CityMail delivery = mail.next();
+                var address = delivery.parcel.postalAddress().filter(a -> a.kind() == PostalAddress.Kind.VILLAGER);
+                if (address.isEmpty()) continue;
+                for (ServerLevel level : server.getAllLevels()) {
+                    if (!(level.getEntity(address.get().recipientId()) instanceof Villager resident)
+                            || !resident.isAlive() || !residentBelongsToCity(resident, entry.getKey())) continue;
+                    if (!delivery.parcel.contents().isEmpty()) {
+                        ItemStack parcel = ParcelItem.of(delivery.parcel.received());
+                        if (!resident.getInventory().canAddItem(parcel)) break;
+                        resident.getInventory().addItem(parcel);
+                    } else {
+                        processOutgoingParcels(server, delivery.sender(), List.of(delivery.parcel), false);
+                    }
+                    mail.remove();
+                    setDirty();
+                    break;
+                }
             }
         }
+        cityMail.values().removeIf(List::isEmpty);
     }
 
     public boolean fulfillContract(ServerPlayer player, String contractId) {
@@ -669,6 +840,7 @@ public final class ParcelWorldData extends SavedData {
         for (StationRecord s : stations.values()) {
             CompoundTag st = new CompoundTag();
             st.putString("Id", s.stationId);
+            st.putString("City", s.city);
             st.putString("Name", s.name);
             st.putUUID("Owner", s.ownerUuid);
             st.putString("Dim", s.dimension.location().toString());
@@ -681,6 +853,22 @@ public final class ParcelWorldData extends SavedData {
             stationList.add(st);
         }
         tag.put("Stations", stationList);
+
+        CompoundTag cities = new CompoundTag();
+        cityOwners.forEach(cities::putUUID);
+        tag.put("Cities", cities);
+
+        ListTag mailbox = new ListTag();
+        cityMail.forEach((city, items) -> {
+            for (CityMail item : items) {
+                CompoundTag entry = new CompoundTag();
+                entry.putString("City", city);
+                entry.putUUID("Sender", item.sender());
+                entry.put("Parcel", encodeParcelList(List.of(item.parcel()), registries));
+                mailbox.add(entry);
+            }
+        });
+        tag.put("CityMail", mailbox);
 
         ListTag shipList = new ListTag();
         for (PendingShipment sh : pendingShipments) {
@@ -695,13 +883,15 @@ public final class ParcelWorldData extends SavedData {
         tag.put("Shipments", shipList);
 
         ListTag cartList = new ListTag();
-        for (PendingCartDispatch c : pendingCarts) {
+        for (PendingDispatch c : pendingDispatches) {
             CompoundTag t = new CompoundTag();
             t.putUUID("Owner", c.ownerUuid());
             t.putString("Dim", c.homeDim().location().toString());
             t.putLong("Pos", c.homePos().asLong());
             t.putString("Target", c.targetStationId());
             t.putBoolean("Park", c.parkAtTarget());
+            t.putString("DispatchMode", c.mode().name());
+            t.putBoolean("ReturnCart", c.returnCart());
             t.putLong("Eta", c.arrivalGameTime());
             t.put("Parcels", encodeParcelList(c.parcels(), registries));
             cartList.add(t);
@@ -764,6 +954,20 @@ public final class ParcelWorldData extends SavedData {
             ));
         }
 
+        CompoundTag cities = tag.getCompound("Cities");
+        for (String city : cities.getAllKeys()) {
+            if (cities.hasUUID(city)) data.cityOwners.put(city, cities.getUUID(city));
+        }
+        ListTag mailbox = tag.getList("CityMail", Tag.TAG_COMPOUND);
+        for (int i = 0; i < mailbox.size(); i++) {
+            var entry = mailbox.getCompound(i);
+            var contents = decodeParcelList(entry.getList("Parcel", Tag.TAG_COMPOUND), registries);
+            if (!contents.isEmpty() && entry.hasUUID("Sender")) {
+                data.cityMail.computeIfAbsent(entry.getString("City"), ignored -> new ArrayList<>())
+                        .add(new CityMail(entry.getUUID("Sender"), contents.getFirst()));
+            }
+        }
+
         ListTag stationList = tag.getList("Stations", Tag.TAG_COMPOUND);
         for (int i = 0; i < stationList.size(); i++) {
             CompoundTag st = stationList.getCompound(i);
@@ -777,6 +981,8 @@ public final class ParcelWorldData extends SavedData {
             r.lastMorningDay = st.getLong("LastM");
             r.lastEveningDay = st.getLong("LastE");
             r.pendingBuffer.addAll(decodeParcelList(st.getList("Buffer", Tag.TAG_COMPOUND), registries));
+            if (st.contains("City")) r.city = st.getString("City");
+            data.cityOwners.putIfAbsent(r.city, r.ownerUuid);
             data.stations.put(r.stationId, r);
         }
 
@@ -794,10 +1000,12 @@ public final class ParcelWorldData extends SavedData {
         for (int i = 0; i < cartList.size(); i++) {
             CompoundTag t = cartList.getCompound(i);
             ResourceKey<Level> dim = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.getString("Dim")));
-            data.pendingCarts.add(new PendingCartDispatch(
+            data.pendingDispatches.add(new PendingDispatch(
                     t.getUUID("Owner"), dim, BlockPos.of(t.getLong("Pos")),
                     t.getString("Target"), t.getBoolean("Park"), t.getLong("Eta"),
-                    decodeParcelList(t.getList("Parcels", Tag.TAG_COMPOUND), registries)
+                    decodeParcelList(t.getList("Parcels", Tag.TAG_COMPOUND), registries),
+                    t.contains("DispatchMode") ? DispatchMode.valueOf(t.getString("DispatchMode")) : DispatchMode.LEGACY,
+                    !t.contains("ReturnCart") || t.getBoolean("ReturnCart")
             ));
         }
 

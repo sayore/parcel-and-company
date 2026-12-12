@@ -126,6 +126,9 @@ public class ParcelStationScreen extends AbstractContainerScreen<ParcelStationMe
             addRenderableWidget(Button.builder(Component.translatable("parcelco.btn.dispatch_one"), b ->
                     PacketDistributor.sendToServer(new ModNetworking.C2SStationActionPayload(menu.getStationPos(), "DISPATCH_OUTGOING", "")))
                     .bounds(x + 234, y + 54, 96, 20).build());
+            addRenderableWidget(Button.builder(Component.translatable("parcelco.post.claim_mail"), b ->
+                    PacketDistributor.sendToServer(new ModNetworking.C2SStationActionPayload(menu.getStationPos(), "CLAIM_MAIL", "")))
+                    .bounds(x + 234, y + 78, 96, 20).build());
             // Contract fulfill buttons (up to 3 visible)
             int maxC = Math.min(3, ClientSyncCache.contracts.size());
             for (int i = 0; i < maxC; i++) {

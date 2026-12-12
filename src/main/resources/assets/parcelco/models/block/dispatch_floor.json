@@ -1,0 +1,46 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "surface": "parcelco:block/dispatch_floor",
+    "particle": "parcelco:block/shelter_timber",
+    "wood": "parcelco:block/shelter_timber",
+    "iron": "parcelco:block/parcel_brushed_iron",
+    "enamel": "parcelco:block/machine_enamel",
+    "brass": "parcelco:block/machine_brass",
+    "paper": "minecraft:block/white_wool"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#surface"
+        },
+        "down": {
+          "texture": "#surface"
+        },
+        "north": {
+          "texture": "#surface"
+        },
+        "south": {
+          "texture": "#surface"
+        },
+        "west": {
+          "texture": "#surface"
+        },
+        "east": {
+          "texture": "#surface"
+        }
+      }
+    }
+  ]
+}

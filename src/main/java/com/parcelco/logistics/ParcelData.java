@@ -207,6 +207,27 @@ public record ParcelData(
         );
     }
 
+    public java.util.Optional<PostalAddress> postalAddress() {
+        return PostalAddress.decode(destinationStationId, recipient);
+    }
+
+    public ParcelData labeledFor(PostalAddress address) {
+        return new ParcelData(trackingId, size, weightGrams, fragile, chilled, priority, damaged, true,
+                sender, address.encodedRecipient(), address.encodedCity(), zone, declaredValue, payoutCredits,
+                ParcelStage.LABELED, contents);
+    }
+
+    public ParcelData packedForMail() {
+        return new ParcelData(trackingId, size, weightGrams, fragile, chilled, priority, damaged, true,
+                sender, "", "", zone, declaredValue, 0, ParcelStage.UNPROCESSED, contents);
+    }
+
+    public ParcelData received() {
+        String name = postalAddress().map(PostalAddress::name).orElse(recipient);
+        return new ParcelData(trackingId, size, weightGrams, fragile, chilled, priority, damaged, false,
+                sender, name, "", zone, declaredValue, 0, ParcelStage.READY_ORDER, contents);
+    }
+
     public List<ItemStack> copyContents() {
         List<ItemStack> out = new ArrayList<>(contents.size());
         for (ItemStack stack : contents) {

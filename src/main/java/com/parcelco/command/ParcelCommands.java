@@ -25,6 +25,7 @@ public final class ParcelCommands {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        PostalCommands.register(dispatcher);
         dispatcher.register(Commands.literal("parcel")
                 .then(Commands.literal("balance").executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayerOrException();

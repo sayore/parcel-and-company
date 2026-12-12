@@ -12,7 +12,7 @@ public final class ParcelGuideBook {
     }
 
     public static void open() {
-        var pages = List.of(page("start"), page("orders"), page("handle"), page("dispatch"), page("storage"));
+        var pages = List.of(page("start"), page("orders"), page("handle"), page("dispatch"), page("storage"), page("cities"), page("address"));
         Minecraft.getInstance().setScreen(new BookViewScreen(new BookViewScreen.BookAccess(pages)));
     }
 
