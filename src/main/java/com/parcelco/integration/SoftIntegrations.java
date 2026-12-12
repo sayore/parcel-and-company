@@ -94,10 +94,12 @@ public final class SoftIntegrations {
             Object result = residency.getClass().getMethod("getHomeVillage").invoke(residency);
             if (!(result instanceof java.util.Optional<?> village) || village.isEmpty()) return false;
             Object home = village.get();
-            var within = home.getClass().getMethod("isWithinHorizontalBoundaries", BlockPos.class);
-            return Boolean.TRUE.equals(home.getClass().getMethod("isVillage").invoke(home))
-                    && Boolean.TRUE.equals(within.invoke(home, station))
-                    && Boolean.TRUE.equals(within.invoke(home, entity.blockPosition()));
+            Class<?> villageType = home.getClass();
+            var withinBorder = villageType.getMethod("isWithinBorder", BlockPos.class, int.class);
+            int margin = villageType.getField("BORDER_MARGIN").getInt(null);
+            return Boolean.TRUE.equals(villageType.getMethod("isVillage").invoke(home))
+                    && Boolean.TRUE.equals(withinBorder.invoke(home, station, margin))
+                    && Boolean.TRUE.equals(withinBorder.invoke(home, entity.blockPosition(), margin));
         } catch (ReflectiveOperationException | LinkageError incompatibleMcaVersion) {
             return false;
         }

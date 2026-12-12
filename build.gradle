@@ -3,11 +3,11 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.149'
 }
 
-version = '1.0.1'
+version = '1.0.2'
 group = 'com.parcelco'
 
 base {
-    archivesName = 'parcelco-1.0.1-neoforge-1.21.1'
+    archivesName = 'parcelco-1.0.2-neoforge-1.21.1'
 }
 
 java {
@@ -103,7 +103,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 jar {
-    archiveFileName = 'parcelco-1.0.1-neoforge-1.21.1.jar'
+    archiveFileName = 'parcelco-1.0.2-neoforge-1.21.1.jar'
     from('LICENSE') { into 'META-INF' }
 }
 

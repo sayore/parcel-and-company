@@ -4,7 +4,7 @@ license="PolyForm-Noncommercial-1.0.0"
 
 [[mods]]
 modId="parcelco"
-version="1.0.1"
+version="1.0.2"
 displayName="Parcel & Company"
 description="Logistics, parcel handling, Asian-inspired parcel shelters, post offices, shipping catalogs, and physical parcel carts for Minecraft 1.21.1."
 
