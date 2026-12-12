@@ -54,17 +54,14 @@ public class ParcelStationRenderer implements BlockEntityRenderer<ParcelStationB
         if (!deckParcels.isEmpty()) {
             List<ParcelSize> sizes = deckParcels.stream().map(s -> ParcelItem.getData(s).size()).toList();
             float deckY = postOffice ? 0.88f : 0.505f;
-            poseStack.pushPose();
-            if (postOffice) {
-                // Keep the entire layout between the cubbies and the terminal.
-                poseStack.translate(0.25f, 0, 0.27f);
-                poseStack.scale(0.73f, 1, 0.72f);
-            }
+            // Fit the cargo on the counter without scaling its ink or material texels.
+            float scale = postOffice ? 0.73f : 1;
+            float offset = postOffice ? 0.25f : 0;
             for (ParcelSlotLayout.PlacedParcel placed : ParcelSlotLayout.layoutBlock(sizes, deckY)) {
                 ParcelRenderHelper.renderParcel(poseStack, buffer, deckParcels.get(placed.index()),
-                        placed.centerX(), placed.baseY(), placed.centerZ(), packedLight, packedOverlay);
+                        offset + placed.centerX() * scale, placed.baseY(), offset + placed.centerZ() * scale,
+                        scale, packedLight, packedOverlay);
             }
-            poseStack.popPose();
         }
 
         poseStack.popPose();

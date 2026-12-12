@@ -195,15 +195,12 @@ public class ParcelItem extends Item {
             tooltip.add(Component.translatable("parcelco.tooltip.dest_station", data.destinationStationId()).withStyle(ChatFormatting.LIGHT_PURPLE));
         }
 
-        if (data.fragile()) tooltip.add(Component.translatable("parcelco.flag.fragile").withStyle(ChatFormatting.RED));
-        if (data.chilled()) tooltip.add(Component.translatable("parcelco.flag.chilled").withStyle(ChatFormatting.AQUA));
-        if (data.priority()) tooltip.add(Component.translatable("parcelco.flag.priority").withStyle(ChatFormatting.YELLOW));
-        if (data.damaged()) tooltip.add(Component.translatable("parcelco.flag.damaged").withStyle(ChatFormatting.DARK_RED));
+        if (ParcelFlagIcons.hasFlags(data)) {
+            tooltip.add(ParcelFlagIcons.row(data));
+        }
 
         if (data.canUnpack()) {
             tooltip.add(Component.translatable("parcelco.tooltip.unpack_hint", data.contents().size()).withStyle(ChatFormatting.GREEN));
-        } else if (data.isServiceParcel()) {
-            tooltip.add(Component.translatable("parcelco.tooltip.payout", data.payoutCredits()).withStyle(ChatFormatting.GOLD));
         } else if (data.stage() == ParcelStage.OUTGOING_TRADE) {
             tooltip.add(Component.translatable("parcelco.tooltip.declared_value", data.declaredValue()).withStyle(ChatFormatting.GOLD));
         }

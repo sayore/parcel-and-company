@@ -1,0 +1,40 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "parcelco:decal/fragile.png",
+      "ascent": 5,
+      "height": 5,
+      "chars": [
+        "\ue000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "parcelco:decal/chilled.png",
+      "ascent": 5,
+      "height": 5,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "parcelco:decal/priority.png",
+      "ascent": 5,
+      "height": 5,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "parcelco:decal/damaged.png",
+      "ascent": 5,
+      "height": 5,
+      "chars": [
+        "\ue003"
+      ]
+    }
+  ]
+}

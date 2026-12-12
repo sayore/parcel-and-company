@@ -73,8 +73,8 @@ def generate_parcel_decals():
         "damaged": (["..#..", "..##.", "..#..", ".##..", ".#..."], (99, 61, 43, 255)),
     }
     for name, (symbol, ink) in symbols.items():
-        rows = [".ppppp.", *("p" + row.replace(".", "h") + "p" for row in symbol), ".ppppp."]
-        colors = {"p": (207, 185, 143, 255), "h": (243, 224, 181, 255), "#": ink}
+        rows = [row.replace(".", "h") for row in symbol]
+        colors = {"h": (243, 224, 181, 255), "#": ink}
         write_sprite(name, rows, colors)
     write_sprite("zone", [".pp.", "phhp", "phhp", ".pp."], {
         "p": (152, 152, 152, 255), "h": (255, 255, 255, 255),
@@ -676,10 +676,6 @@ def generate_lang():
         "parcelco.rank.courier": "Postbote",
         "parcelco.rank.manager": "Filialleiter",
         "parcelco.rank.master": "Logistikmeister",
-        "parcelco.flag.fragile": "⚠ Zerbrechlich (+5 C)",
-        "parcelco.flag.chilled": "❄ Gekühlt (+5 C)",
-        "parcelco.flag.priority": "★ Priorität (+8 C)",
-        "parcelco.flag.damaged": "✖ Beschädigt (am Packtisch reparieren!)",
         "parcelco.tooltip.stage": "Status: %s",
         "parcelco.tooltip.weight_unknown": "Gewicht: Ungewogen (auf Paketwaage legen)",
         "parcelco.tooltip.weight": "Gewicht: %s (%s)",
@@ -687,7 +683,6 @@ def generate_lang():
         "parcelco.tooltip.recipient": "Empfänger: %s",
         "parcelco.tooltip.dest_station": "Zielstation: %s",
         "parcelco.tooltip.unpack_hint": "Rechtsklick zum Auspacken (%s Stapel)",
-        "parcelco.tooltip.payout": "Vergütung: ~%s C",
         "parcelco.tooltip.declared_value": "Warenwert: %s C",
         "parcelco.tab.catalog": "Katalog",
         "parcelco.tab.sell": "Verkauf",

@@ -18,7 +18,7 @@ Parcel & Company is a Minecraft logistics mod for **Minecraft 1.21.1**, **NeoFor
 2. Download the mod JAR from [GitHub Releases](https://github.com/sayore/parcel-and-company/releases/latest).
 3. Put the JAR in the instance's `mods` directory. For multiplayer, install the same release on the server and each client.
 
-JEI and EMI are optional. Carry On is optional too. If you use it, add `parcelco:parcel_cart` to `blacklist.forbiddenEntities` in Carry On's `config/carryon-common.toml` to reserve sneak-right-click for unloading. To keep parcel stacks, pallet controls and fixed stations in place, append `parcelco:parcel_pile`, `parcelco:parcel_pallet`, `parcelco:parcel_shelter` and `parcelco:post_office_desk` to `blacklist.forbiddenTiles`.
+JEI, EMI and Jade are optional. Jade shows parcel status and handling icons on workstations and cargo, plus capacity and pallet filters. Carry On is optional too. If you use it, add `parcelco:parcel_cart` to `blacklist.forbiddenEntities` in Carry On's `config/carryon-common.toml` to reserve sneak-right-click for unloading. To keep parcel stacks, pallet controls and fixed stations in place, append `parcelco:parcel_pile`, `parcelco:parcel_pallet`, `parcelco:parcel_shelter` and `parcelco:post_office_desk` to `blacklist.forbiddenTiles`.
 
 ## Screenshots
 
@@ -40,7 +40,7 @@ Use JDK 21. The Gradle Wrapper downloads the pinned version and resolves depende
 ./gradlew build
 ```
 
-On Windows use `gradlew.bat build`. The distributable JAR is written to `build/libs/`.
+On Windows use `gradlew.bat build`. The build runs the parcel layout and texture tests and writes the distributable JAR to `build/libs/`. GitHub Actions runs the same build.
 
 To generate a fresh demo world, use the `runServerDemoGen` Gradle task. It uses `run-demo-gen/` as its working directory and requires acceptance of the Minecraft server EULA there. Create or edit `run-demo-gen/server.properties` with `level-name=ParcelDemo` and `level-type=minecraft:flat`, then move the generated `ParcelDemo` directory to `run-demo/saves/ParcelDemo`. Use `runClientDemo` to explore it or `runClientAudit` to capture screenshots under `run-demo/screenshots/audit/`.
 

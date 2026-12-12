@@ -18,6 +18,7 @@ java {
 
 neoForge {
     version = '21.1.268'
+    addModdingDependenciesTo(sourceSets.test)
 
     parchment {
         minecraftVersion = '1.21.1'
@@ -58,6 +59,11 @@ neoForge {
 repositories {
     mavenCentral()
     maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeModule 'maven.modrinth', 'jade' }
+    }
+    maven {
         name = 'JEI'
         url = 'https://maven.blamejared.com'
         content { includeGroup 'mezz.jei' }
@@ -70,6 +76,9 @@ repositories {
 }
 
 dependencies {
+    compileOnly('maven.modrinth:jade:15.10.6+neoforge') { transitive = false }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
     compileOnly('mezz.jei:jei-1.21.1-neoforge:19.76.1.484') { transitive = false }
     compileOnly('dev.emi:emi-neoforge:1.1.24+1.21.1') { transitive = false }
 }
@@ -81,4 +90,8 @@ tasks.withType(JavaCompile).configureEach {
 jar {
     archiveFileName = 'parcelco-1.0.0-neoforge-1.21.1.jar'
     from('LICENSE') { into 'META-INF' }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
