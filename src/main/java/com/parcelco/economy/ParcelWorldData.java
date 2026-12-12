@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class ParcelWorldData extends SavedData {
+    private static final long RESIDENT_MAIL_CHECK_INTERVAL = 100L;
     private static final int CITY_MAILBOX_CAPACITY = 128;
     private static final int BASE_POSTAGE = 5;
     private static final String DATA_NAME = "parcelco_world_data";
@@ -180,6 +181,7 @@ public final class ParcelWorldData extends SavedData {
     private final Map<String, StationRecord> stations = new LinkedHashMap<>();
     private final Map<String, UUID> cityOwners = new LinkedHashMap<>();
     private final Map<String, List<CityMail>> cityMail = new HashMap<>();
+    private long nextResidentMailCheck;
     private final List<PendingShipment> pendingShipments = new ArrayList<>();
     private final List<PendingDispatch> pendingDispatches = new ArrayList<>();
     private final List<DeliveryContract> contracts = new ArrayList<>();
@@ -662,7 +664,10 @@ public final class ParcelWorldData extends SavedData {
             }
             setDirty();
         }
-        if (gameTime % 100 == 0) deliverResidentMail(server);
+        if (!cityMail.isEmpty() && gameTime >= nextResidentMailCheck) {
+            nextResidentMailCheck = gameTime + RESIDENT_MAIL_CHECK_INTERVAL;
+            deliverResidentMail(server);
+        }
 
         // 3. Morning / evening automatic customer parcel drops
         if (ParcelConfig.ENABLE_AUTO_CUSTOMER_BATCHES.get()) {
