@@ -25,9 +25,9 @@ Parcel & Company is a Minecraft logistics mod for **Minecraft 1.21.1**, **NeoFor
 
 1. Set up a Minecraft 1.21.1 instance with NeoForge and Java 21.
 2. Download the mod JAR from [GitHub Releases](https://github.com/sayore/parcel-and-company/releases/latest).
-3. Put the JAR in the instance's `mods` directory. For multiplayer, install the same release on the server and each client.
+3. Put the JAR in the instance's `mods` directory and move any older Parcel & Company JAR out of that directory. For multiplayer, install the same release on the server and each client.
 
-JEI, EMI and Jade are optional. The development branch includes a Jade overlay for parcel status and handling icons on workstations and cargo, plus capacity and pallet filters. Carry On is optional too. If you use it, add `parcelco:parcel_cart` to `blacklist.forbiddenEntities` in Carry On's `config/carryon-common.toml` to reserve sneak-right-click for unloading. To keep parcel stacks, pallet controls and fixed stations in place, append `parcelco:parcel_pile`, `parcelco:parcel_pallet`, `parcelco:parcel_shelter` and `parcelco:post_office_desk` to `blacklist.forbiddenTiles`.
+JEI, EMI and Jade are optional. Jade shows parcel status and handling icons on workstations and cargo, plus capacity and pallet filters. Carry On is optional too. If you use it, add `parcelco:parcel_cart` to `blacklist.forbiddenEntities` in Carry On's `config/carryon-common.toml` to reserve sneak-right-click for unloading. To keep parcel stacks, pallet controls and fixed stations in place, append `parcelco:parcel_pile`, `parcelco:parcel_pallet`, `parcelco:parcel_shelter`, `parcelco:post_office_desk`, `parcelco:repair_station` and `parcelco:label_machine` to `blacklist.forbiddenTiles`.
 
 ## Screenshots
 
@@ -37,7 +37,7 @@ JEI, EMI and Jade are optional. The development branch includes a Jade overlay f
 
 | Workshop | Parcel carts |
 | --- | --- |
-| ![Stamp press, packing desk and scale in the workshop](docs/screenshots/workshop.png) | ![Loaded wooden parcel carts in front of the post office](docs/screenshots/parcel-carts.png) |
+| ![Stamp press, label machine, packing desk, repair bench and scale in the workshop](docs/screenshots/workshop.png) | ![Loaded wooden parcel carts in front of the post office](docs/screenshots/parcel-carts.png) |
 
 [See the in-game handbook](docs/screenshots/handbook.png).
 
