@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "parcelco:item/parcel_small"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "parcelco:parcel_size": 0.0
+      },
+      "model": "parcelco:item/parcel_small"
+    },
+    {
+      "predicate": {
+        "parcelco:parcel_size": 0.5
+      },
+      "model": "parcelco:item/parcel_medium"
+    },
+    {
+      "predicate": {
+        "parcelco:parcel_size": 1.0
+      },
+      "model": "parcelco:item/parcel_large"
+    }
+  ]
+}

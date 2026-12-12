@@ -1,0 +1,40 @@
+# Gradle and compiled output
+/.gradle/
+/build/
+/out/
+/bin/
+*.class
+*.jar
+!/gradle/wrapper/gradle-wrapper.jar
+
+# Minecraft development instances and generated worlds
+/run/
+/run-*/
+/logs/
+/crash-reports/
+/saves/
+/mods/
+/config/
+/screenshots/
+*.log
+hs_err_pid*
+replay_pid*
+
+# Editor, language server, and local tooling
+/.idea/
+/.vscode/
+/.eclipse/
+/.settings/
+/.serena/
+/.classpath
+/.project
+*.iml
+__pycache__/
+*.py[cod]
+
+# Local settings and operating system files
+.env
+.env.*
+/local.properties
+.DS_Store
+Thumbs.db

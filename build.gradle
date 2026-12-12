@@ -1,0 +1,84 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.149'
+}
+
+version = '1.0.0'
+group = 'com.parcelco'
+
+base {
+    archivesName = 'parcelco-1.0.0-neoforge-1.21.1'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+neoForge {
+    version = '21.1.268'
+
+    parchment {
+        minecraftVersion = '1.21.1'
+        mappingsVersion = '2024.11.17'
+    }
+
+    runs {
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        serverDemoGen {
+            server()
+            gameDirectory = project.file('run-demo-gen')
+            systemProperty 'parcelco.generateDemoWorld', 'true'
+            programArgument '--nogui'
+        }
+        clientDemo {
+            client()
+            gameDirectory = project.file('run-demo')
+            programArguments.addAll('--quickPlaySingleplayer', 'ParcelDemo', '--width', '1280', '--height', '720')
+        }
+        clientAudit {
+            client()
+            gameDirectory = project.file('run-demo')
+            systemProperty 'parcelco.visualAudit', 'true'
+            programArguments.addAll('--quickPlaySingleplayer', 'ParcelDemo', '--width', '1280', '--height', '720')
+        }
+    }
+
+    mods {
+        parcelco {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'JEI'
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'mezz.jei' }
+    }
+    maven {
+        name = 'EMI'
+        url = 'https://maven.terraformersmc.com/releases'
+        content { includeGroup 'dev.emi' }
+    }
+}
+
+dependencies {
+    compileOnly('mezz.jei:jei-1.21.1-neoforge:19.76.1.484') { transitive = false }
+    compileOnly('dev.emi:emi-neoforge:1.1.24+1.21.1') { transitive = false }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    archiveFileName = 'parcelco-1.0.0-neoforge-1.21.1.jar'
+    from('LICENSE') { into 'META-INF' }
+}

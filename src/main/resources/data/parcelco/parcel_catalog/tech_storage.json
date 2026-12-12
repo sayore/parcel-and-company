@@ -1,0 +1,80 @@
+[
+  {
+    "id": "ae2_certus",
+    "item": "ae2:certus_quartz_crystal",
+    "count": 16,
+    "buy_price": 58,
+    "sell_price": 36,
+    "daily_stock": 6,
+    "delivery_days": 2,
+    "category": "tech",
+    "min_reputation": 35,
+    "season_tag": "NONE",
+    "parcel_size": "small"
+  },
+  {
+    "id": "ae2_fluix",
+    "item": "ae2:fluix_crystal",
+    "count": 16,
+    "buy_price": 76,
+    "sell_price": 48,
+    "daily_stock": 5,
+    "delivery_days": 2,
+    "category": "tech",
+    "min_reputation": 45,
+    "season_tag": "NONE",
+    "parcel_size": "small"
+  },
+  {
+    "id": "ae2_cell_1k",
+    "item": "ae2:cell_component_1k",
+    "count": 2,
+    "buy_price": 120,
+    "sell_price": 78,
+    "daily_stock": 3,
+    "delivery_days": 3,
+    "category": "tech",
+    "min_reputation": 70,
+    "season_tag": "NONE",
+    "parcel_size": "small"
+  },
+  {
+    "id": "mi_bronze",
+    "item": "modern_industrialization:bronze_ingot",
+    "count": 16,
+    "buy_price": 46,
+    "sell_price": 30,
+    "daily_stock": 6,
+    "delivery_days": 2,
+    "category": "tech",
+    "min_reputation": 25,
+    "season_tag": "NONE",
+    "parcel_size": "small"
+  },
+  {
+    "id": "mi_steel",
+    "item": "modern_industrialization:steel_ingot",
+    "count": 16,
+    "buy_price": 82,
+    "sell_price": 54,
+    "daily_stock": 5,
+    "delivery_days": 2,
+    "category": "tech",
+    "min_reputation": 50,
+    "season_tag": "NONE",
+    "parcel_size": "medium"
+  },
+  {
+    "id": "mi_motor",
+    "item": "modern_industrialization:motor",
+    "count": 2,
+    "buy_price": 135,
+    "sell_price": 88,
+    "daily_stock": 3,
+    "delivery_days": 3,
+    "category": "tech",
+    "min_reputation": 75,
+    "season_tag": "NONE",
+    "parcel_size": "medium"
+  }
+]

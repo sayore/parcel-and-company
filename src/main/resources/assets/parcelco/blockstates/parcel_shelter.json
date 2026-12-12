@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "parcelco:block/parcel_shelter"
+    },
+    "facing=east": {
+      "model": "parcelco:block/parcel_shelter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "parcelco:block/parcel_shelter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "parcelco:block/parcel_shelter",
+      "y": 270
+    }
+  }
+}

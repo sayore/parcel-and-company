@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_shelter": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "parcelco:parcel_shelter"
+          }
+        ]
+      }
+    },
+    "has_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "parcelco:parcel_guide"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_shelter",
+      "has_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "parcelco:parcel_guide"
+    ]
+  }
+}
